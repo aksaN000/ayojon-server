@@ -36,7 +36,7 @@ The step-by-step workflow for each role, including listing approval and owner ve
 2. `POST /bookings/checkout` runs a MongoDB transaction that bumps a counter on the equipment, counts every active booking on each day of the range (plus buffer days), and inserts a `pending_payment` hold only if stock is still free. Concurrent bookings for the same item conflict inside the transaction and are retried, so stock can never be oversold. It then creates a Stripe Checkout session in BDT.
 3. The `checkout.session.completed` webhook (with the success page as a fallback) confirms the booking and records the payment in the `payments` collection. Expired sessions release the hold.
 4. Every booking gets two random 6-digit codes, a pickup code and a return code, that only the renter can see. The owner records the handover by entering the pickup code and the return by entering the return code, together with condition photos, so each step proves the renter was present. Codes are compared in constant time, never sent to owners or admins, and five wrong tries lock the booking for 15 minutes. Sample bookings by sample renters, who cannot log in, show their codes to the owner so the demo can be tried.
-5. At return the owner refunds the deposit in full or keeps part of it with a reason; the refund goes through the Stripe refunds API.
+5. At return the owner refunds the deposit in full or claims part of it with a reason. The rest is refunded at once through the Stripe refunds API; the claimed amount is held. The renter can accept the claim or dispute it within 48 hours (no reply counts as accepted), and an admin decides disputes by keeping all, none or part of it. Held claims are not counted in the owner's earnings until settled.
 
 `npm run test:race` fires 100 simultaneous booking requests for the same chairs and checks that exactly the available stock is booked: 0 double bookings.
 
@@ -63,7 +63,8 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | GET | `/bookings/owner` | owner | Rentals of the owner's equipment, paginated |
 | GET | `/bookings/:id` | customer, owner, admin | One booking |
 | PATCH | `/bookings/:id/handover` | owner | Record handover with the renter's pickup code and photos, from 2 days before the start until the end date |
-| PATCH | `/bookings/:id/return` | owner | Record return with the renter's return code, settle the deposit and refund it |
+| PATCH | `/bookings/:id/return` | owner | Record return with the renter's return code; refund the deposit now, minus any damage claim, which is held for the renter to accept or dispute |
+| POST | `/bookings/:id/claim` | customer | Accept or dispute a damage claim within 48 hours (`{ action: "accept" }` or `{ action: "dispute", reply, photos }`) |
 | POST | `/bookings/:id/cancel` | customer, owner, admin | Cancel a confirmed rental: customers are refunded by policy, owner and admin cancellations refund in full |
 | POST | `/stripe/webhook` | Stripe | Payment confirmation and expiry |
 | GET, POST, DELETE | `/favorites` | customer | Favorite equipment |
@@ -76,10 +77,13 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | GET, PATCH | `/admin/verifications`, `/admin/users/:id/verification` | admin | Owner verification queue |
 | GET, PATCH | `/admin/equipment`, `/admin/equipment/:id/status` | admin | All equipment, approve or reject |
 | GET | `/admin/rentals` | admin | All rentals |
+| GET | `/admin/disputes` | admin | Disputed claims and overdue returns, with each owner's claim record |
+| PATCH | `/admin/disputes/:id` | admin | Decide a dispute: `{ keep, note }` where the owner keeps `keep` taka and the rest is refunded |
+| PATCH | `/admin/rentals/:id/settle` | admin | Settle an overdue rental: `{ keep, note }` out of the deposit |
 | GET | `/analytics/admin` | admin | Users, equipment, bookings, approvals, revenue, monthly statistics |
 | GET | `/analytics/owner` | owner | Listed equipment, completed rentals, earnings, monthly earnings, utilisation |
 | POST | `/uploads/image` | rate limited | Upload an image to imgbb without exposing the API key |
-| GET | `/cron/booking-status` | cron secret | Expire holds, close finished rentals and cancel rentals never handed over |
+| GET | `/cron/booking-status` | cron secret | Expire holds, accept unanswered claims, mark overdue returns and cancel rentals never handed over |
 | GET | `/cron/daily` | cron secret | Update booking statuses, then rebuild the sample data around today |
 
 Errors return `{ "message": "..." }` with a matching status code: 400 invalid input, 401 not logged in, 402 payment not completed, 403 wrong role, 404 not found, 409 conflict, 429 too many attempts, 502 image host error, 503 payments not configured.
@@ -92,7 +96,7 @@ Listings belong to one of fifteen categories: Event Equipment, Decoration & Part
 
 ## Scheduled jobs
 
-`updateBookingStatuses` expires abandoned payment holds. For rentals whose end date passed more than three days ago, a rental that was handed over but never recorded as returned is closed and its deposit refunded, and a rental that was never handed over (an owner no-show) is cancelled with a full refund. A payment that arrives after its hold expired is confirmed only if the stock is still free, otherwise it is refunded in full. Refunds reserve the amount atomically before calling Stripe with an idempotency key, so repeated requests cannot refund twice. It runs every 15 minutes with node-cron when the server runs as a long-lived process.
+`updateBookingStatuses` expires abandoned payment holds and accepts damage claims left unanswered for 48 hours. For rentals whose end date passed more than three days ago, a rental that was handed over but never recorded as returned is marked overdue (the deposit stays held until the owner records the return or an admin settles it), and a rental that was never handed over (an owner no-show) is cancelled with a full refund. A payment that arrives after its hold expired is confirmed only if the stock is still free, otherwise it is refunded in full. Refunds reserve the amount atomically before calling Stripe with an idempotency key, so repeated requests cannot refund twice. It runs every 15 minutes with node-cron when the server runs as a long-lived process.
 
 In production, Vercel Cron (`vercel.json`) calls `/cron/daily` every night at 2 am Dhaka time. It rebuilds the sample data relative to today, so the demo always has upcoming rentals, rentals out now and a current year of history, and then runs `updateBookingStatuses`. Sample listings and users keep the same IDs on every refresh, so links and favorites stay valid. Only sample records are replaced. Accounts, listings, bookings, payments and reviews created by real users are kept; their booked stock is reserved before the sample history is generated, and their reviews count towards ratings. The demo renter's favorites are reset. The same refresh runs locally with `npm run seed`.
 
