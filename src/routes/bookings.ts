@@ -150,6 +150,34 @@ router.get("/:id", verifyToken, async (req, res) => {
   res.json(bookingFor(booking, role as "customer" | "owner" | "admin"));
 });
 
+function invoiceNumber(booking: BookingDoc & { _id: ObjectId }) {
+  const day = booking.createdAt.toISOString().slice(2, 10).replaceAll("-", "");
+  return `AYJ-${day}-${String(booking._id).slice(-6).toUpperCase()}`;
+}
+
+router.get("/:id/invoice", verifyToken, async (req, res) => {
+  const { booking, role } = await loadBooking(String(req.params.id), req.user!);
+  if (booking.status === "pending_payment" || booking.status === "expired") throw new HttpError(404, "This booking was never paid, so it has no invoice");
+  const { payments } = await collections();
+  const payment = await payments.findOne({ bookingId: booking._id });
+  res.json({
+    number: invoiceNumber(booking),
+    viewer: role,
+    booking: bookingFor(booking, "admin"),
+    payment: payment
+      ? {
+          paidAt: payment.createdAt,
+          amount: payment.amount,
+          refunded: payment.refunded,
+          status: payment.status,
+          currency: payment.currency,
+          reference: payment.seed ? null : (payment.paymentIntentId ?? payment.stripeSessionId),
+          sample: Boolean(payment.seed),
+        }
+      : null,
+  });
+});
+
 const HANDOVER_EARLY_DAYS = 2;
 
 const codeField = z.string({ message: "Enter the renter's 6-digit code" }).trim().regex(/^\d{6}$/, "Enter the renter's 6-digit code");
