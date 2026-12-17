@@ -16,6 +16,7 @@ import { stripeWebhook } from "./routes/webhook.js";
 import { updateBookingStatuses } from "./services/jobs.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(cors({ origin: clientOrigins() }));
 app.post("/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook);

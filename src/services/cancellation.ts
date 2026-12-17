@@ -23,9 +23,3 @@ export function cancellationRefund(
   const { rental, service, delivery, deposit } = booking.price;
   return { share, amount: Math.round(rental * share) + service + delivery + deposit };
 }
-
-export const POLICY_TEXT: Record<EquipmentDoc["cancellationPolicy"], string> = {
-  flexible: "Full refund up to 24 hours before the rental starts, 50% of the rental after that.",
-  moderate: "Full refund up to 5 days before, 50% of the rental up to 24 hours before, no rental refund after that.",
-  strict: "50% of the rental refunded up to 7 days before, no rental refund after that.",
-};

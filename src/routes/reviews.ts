@@ -45,15 +45,20 @@ router.post("/", verifyToken, verifyRenter, async (req, res) => {
   if (booking.status !== "completed") throw new HttpError(409, "You can review a rental once it is completed");
   if (booking.reviewed) throw new HttpError(409, "You have already reviewed this rental");
 
-  await reviews.insertOne({
-    bookingId: booking._id,
-    equipmentId: booking.equipment.id,
-    ownerId: booking.owner.id,
-    customer: { id: req.user!.id, name: req.user!.name, email: req.user!.email, image: req.user!.image ?? null },
-    rating,
-    comment,
-    createdAt: new Date(),
-  });
+  await reviews
+    .insertOne({
+      bookingId: booking._id,
+      equipmentId: booking.equipment.id,
+      ownerId: booking.owner.id,
+      customer: { id: req.user!.id, name: req.user!.name, email: req.user!.email, image: req.user!.image ?? null },
+      rating,
+      comment,
+      createdAt: new Date(),
+    })
+    .catch((error: { code?: number }) => {
+      if (error.code === 11000) throw new HttpError(409, "You have already reviewed this rental");
+      throw error;
+    });
   await bookings.updateOne({ _id: booking._id }, { $set: { reviewed: true } });
 
   const [stats] = await reviews

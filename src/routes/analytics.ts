@@ -8,7 +8,7 @@ const router = Router();
 router.use(verifyToken);
 
 const ACTIVE: BookingStatus[] = ["confirmed", "handed_over"];
-const BOOKED: BookingStatus[] = ["confirmed", "handed_over", "returned", "completed"];
+const BOOKED: BookingStatus[] = ["confirmed", "handed_over", "completed"];
 
 function lastMonths(count: number) {
   const now = new Date();
@@ -35,7 +35,7 @@ router.get("/admin", verifyAdmin, async (_req, res) => {
     payments.aggregate<{ gross: number; refunded: number }>([{ $group: { _id: null, gross: { $sum: "$amount" }, refunded: { $sum: "$refunded" } } }]).toArray(),
     bookings
       .aggregate<{ _id: string; bookings: number; completed: number }>([
-        { $match: { status: { $in: [...BOOKED, "cancelled"] }, createdAt: { $gte: since } } },
+        { $match: { status: { $in: [...BOOKED, "cancelled"] }, startDate: { $gte: since } } },
         {
           $group: {
             _id: { $dateToString: { format: "%Y-%m", date: "$startDate" } },
