@@ -7,6 +7,7 @@ import { verifyOwner, verifyRenter, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
 import { bookingFor, checkCode } from "../services/codes.js";
 import { cancellationRefund, startInstant } from "../services/cancellation.js";
+import { addDays, todayInDhaka } from "../services/dates.js";
 import { confirmPaidSession, refundBooking } from "../services/payments.js";
 import { HOLD_MINUTES, reserve } from "../services/reserve.js";
 import { stripe, toPoisha } from "../services/stripe.js";
@@ -22,7 +23,7 @@ const pageQuery = z.object({
 });
 
 const photosSchema = z.object({
-  photos: z.array(z.url({ message: "Invalid photo link" })).min(1, "Please add at least one photo").max(6, "Add at most 6 photos"),
+  photos: z.array(z.url({ protocol: /^https?$/, message: "Use a photo link that starts with http:// or https://" })).min(1, "Please add at least one photo").max(6, "Add at most 6 photos"),
   note: z.string().trim().max(500, "Note is too long").default(""),
 });
 
@@ -91,7 +92,7 @@ router.post("/confirm", verifyToken, async (req, res) => {
     if (session.payment_status !== "paid") throw new HttpError(402, "This payment has not been completed");
     await confirmPaidSession(session);
   }
-  res.json(await bookings.findOne({ _id: booking._id }));
+  res.json(bookingFor((await bookings.findOne({ _id: booking._id }))!, "customer"));
 });
 
 function actionFirst(filter: Filter<BookingDoc>, page: number, limit: number): Document[] {
@@ -148,17 +149,28 @@ router.get("/:id", verifyToken, async (req, res) => {
   res.json(bookingFor(booking, role as "customer" | "owner" | "admin"));
 });
 
+const HANDOVER_EARLY_DAYS = 2;
+
 const codeField = z.string({ message: "Enter the renter's 6-digit code" }).trim().regex(/^\d{6}$/, "Enter the renter's 6-digit code");
 
 router.patch("/:id/handover", verifyToken, verifyOwner, async (req, res) => {
   const { booking, role } = await loadBooking(String(req.params.id), req.user!);
   if (role !== "owner") throw new HttpError(403, "Only the owner can hand over this equipment");
   if (booking.status !== "confirmed") throw new HttpError(409, "Only confirmed rentals can be handed over");
+  const today = todayInDhaka();
+  if (today < addDays(booking.startDate, -HANDOVER_EARLY_DAYS)) {
+    throw new HttpError(409, `Handover opens ${HANDOVER_EARLY_DAYS} days before the rental starts`);
+  }
+  if (today > booking.endDate) throw new HttpError(409, "This rental period has already ended");
   const { photos, note, code } = photosSchema.extend({ code: codeField }).parse(req.body);
   await checkCode(booking, "pickup", code);
   const { bookings } = await collections();
   const now = new Date();
-  await bookings.updateOne({ _id: booking._id }, { $set: { status: "handed_over", handover: { photos, note, at: now }, updatedAt: now } });
+  const updated = await bookings.updateOne(
+    { _id: booking._id, status: "confirmed" },
+    { $set: { status: "handed_over", handover: { photos, note, at: now }, updatedAt: now } },
+  );
+  if (!updated.modifiedCount) throw new HttpError(409, "This handover was already recorded");
   res.json({ message: "Handover recorded with condition photos" });
 });
 
@@ -178,20 +190,21 @@ router.patch("/:id/return", verifyToken, verifyOwner, async (req, res) => {
   await checkCode(booking, "return", code);
 
   const refund = booking.price.deposit - damageClaim;
-  const result = refund > 0 ? await refundBooking(booking, refund, damageClaim ? "deposit_partly_returned" : "deposit_returned") : { refunded: 0, status: booking.paymentStatus };
   const { bookings } = await collections();
   const now = new Date();
-  await bookings.updateOne(
-    { _id: booking._id },
-    {
-      $set: {
-        status: "completed",
-        returned: { photos, note, at: now, damageClaim, claimReason },
-        paymentStatus: result.status,
-        updatedAt: now,
-      },
-    },
+  const claimed = await bookings.updateOne(
+    { _id: booking._id, status: "handed_over" },
+    { $set: { status: "completed", returned: { photos, note, at: now, damageClaim, claimReason }, updatedAt: now } },
   );
+  if (!claimed.modifiedCount) throw new HttpError(409, "This return was already recorded");
+  let result: { refunded: number; status: BookingDoc["paymentStatus"] } = { refunded: 0, status: booking.paymentStatus };
+  try {
+    if (refund > 0) result = await refundBooking(booking, refund, damageClaim ? "deposit_partly_returned" : "deposit_returned");
+  } catch (error) {
+    await bookings.updateOne({ _id: booking._id }, { $set: { status: "handed_over", returned: null, updatedAt: new Date() } });
+    throw error;
+  }
+  await bookings.updateOne({ _id: booking._id }, { $set: { paymentStatus: result.status } });
   res.json({
     message: damageClaim
       ? `Return recorded. ৳${damageClaim} kept for damage, ৳${refund} of the deposit refunded`
@@ -201,7 +214,6 @@ router.patch("/:id/return", verifyToken, verifyOwner, async (req, res) => {
 
 router.post("/:id/cancel", verifyToken, async (req, res) => {
   const { booking, role } = await loadBooking(String(req.params.id), req.user!);
-  if (role === "admin") throw new HttpError(403, "Admins cannot cancel bookings for customers");
   if (booking.status !== "confirmed") throw new HttpError(409, "Only confirmed rentals that have not started can be cancelled");
   if (role === "customer" && startInstant(booking) <= Date.now()) {
     throw new HttpError(409, "This rental has already started, so it can no longer be cancelled");
@@ -210,16 +222,25 @@ router.post("/:id/cancel", verifyToken, async (req, res) => {
   const { equipment, bookings } = await collections();
   const item = await equipment.findOne({ _id: booking.equipment.id });
   const { amount, share } =
-    role === "owner"
-      ? { amount: booking.price.total, share: 1 }
-      : cancellationRefund(booking, item?.cancellationPolicy ?? "flexible");
-  const result = await refundBooking(booking, amount, role === "owner" ? "cancelled_by_owner" : "cancelled_by_customer");
-  await bookings.updateOne({ _id: booking._id }, { $set: { status: "cancelled", paymentStatus: result.status, updatedAt: new Date() } });
+    role === "customer" ? cancellationRefund(booking, item?.cancellationPolicy ?? "flexible") : { amount: booking.price.total, share: 1 };
+  const claimed = await bookings.updateOne(
+    { _id: booking._id, status: "confirmed" },
+    { $set: { status: "cancelled", updatedAt: new Date() } },
+  );
+  if (!claimed.modifiedCount) throw new HttpError(409, "This rental was already cancelled or has started");
+  let result;
+  try {
+    result = await refundBooking(booking, amount, `cancelled_by_${role}`);
+  } catch (error) {
+    await bookings.updateOne({ _id: booking._id }, { $set: { status: "confirmed", updatedAt: new Date() } });
+    throw error;
+  }
+  await bookings.updateOne({ _id: booking._id }, { $set: { paymentStatus: result.status } });
   res.json({
     message:
-      role === "owner"
-        ? `Rental cancelled and the customer refunded ৳${result.refunded} in full`
-        : `Rental cancelled. ৳${result.refunded} refunded${share < 1 ? " under the cancellation policy" : ""}`,
+      role === "customer"
+        ? `Rental cancelled. ৳${result.refunded} refunded${share < 1 ? " under the cancellation policy" : ""}`
+        : `Rental cancelled and the renter refunded ৳${result.refunded} in full`,
   });
 });
 
