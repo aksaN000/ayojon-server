@@ -81,6 +81,7 @@ export type EquipmentDoc = {
   ratingAvg: number;
   ratingCount: number;
   bookingCount: number;
+  lockVersion?: number;
   createdAt: Date;
   updatedAt: Date;
   seed?: boolean;
