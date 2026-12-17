@@ -47,6 +47,61 @@ router.get("/users", async (req, res) => {
   });
 });
 
+const LIVE: BookingDoc["status"][] = ["confirmed", "handed_over", "completed", "cancelled"];
+const ACTIVE: BookingDoc["status"][] = ["confirmed", "handed_over", "completed"];
+
+function rentalSummary(b: BookingDoc, other: "customer" | "owner") {
+  return {
+    _id: String(b._id),
+    equipment: { id: b.equipment.id, name: b.equipment.name, image: b.equipment.image },
+    with: b[other].name,
+    startDate: b.startDate,
+    endDate: b.endDate,
+    status: b.status,
+    total: b.price.total,
+  };
+}
+
+async function valueOf(match: Filter<BookingDoc>) {
+  const { bookings } = await collections();
+  const [row] = await bookings
+    .aggregate<{ count: number; value: number }>([
+      { $match: match },
+      { $group: { _id: null, count: { $sum: 1 }, value: { $sum: { $add: ["$price.rental", "$price.service", "$price.delivery"] } } } },
+    ])
+    .toArray();
+  return { count: row?.count ?? 0, value: row?.value ?? 0 };
+}
+
+router.get("/users/:id", async (req, res) => {
+  const _id = toObjectId(String(req.params.id));
+  const { users, bookings, equipment } = await collections();
+  const user = _id
+    ? await users.findOne({ _id }, { projection: { name: 1, email: 1, image: 1, role: 1, phone: 1, address: 1, disabled: 1, ownerVerification: 1, createdAt: 1 } })
+    : null;
+  if (!user) throw new HttpError(404, "User not found");
+  const id = String(user._id);
+  const [asCustomer, asOwner, listings, customerTotals, ownerTotals, customerCount, ownerCount] = await Promise.all([
+    bookings.find({ "customer.id": id, status: { $in: LIVE } }).sort({ createdAt: -1 }).limit(5).toArray(),
+    bookings.find({ "owner.id": id, status: { $in: LIVE } }).sort({ createdAt: -1 }).limit(5).toArray(),
+    equipment
+      .find({ "owner.id": id }, { projection: { name: 1, image: 1, status: 1, rentalPrice: 1, rentalType: 1, category: 1 } })
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .toArray(),
+    valueOf({ "customer.id": id, status: { $in: ACTIVE } }),
+    valueOf({ "owner.id": id, status: "completed" }),
+    bookings.countDocuments({ "customer.id": id, status: { $in: LIVE } }),
+    bookings.countDocuments({ "owner.id": id, status: { $in: LIVE } }),
+  ]);
+  const listingCount = await equipment.countDocuments({ "owner.id": id });
+  res.json({
+    user: { ...user, role: user.role ?? "customer", verification: user.ownerVerification?.status ?? "none", ownerVerification: undefined },
+    renter: { rentals: customerCount, spent: customerTotals.value, recent: asCustomer.map((b) => rentalSummary(b, "owner")) },
+    owner: { listings: listingCount, rentals: ownerCount, earned: ownerTotals.value, completed: ownerTotals.count, recentListings: listings, recent: asOwner.map((b) => rentalSummary(b, "customer")) },
+  });
+});
+
 async function otherUser(id: string, adminId: string) {
   const _id = toObjectId(id);
   const { users } = await collections();
