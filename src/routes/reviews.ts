@@ -25,7 +25,7 @@ router.get("/equipment/:id", async (req, res) => {
   const _id = toObjectId(String(req.params.id));
   if (!_id) throw new HttpError(404, "Equipment not found");
   const { reviews } = await collections();
-  const items = await reviews.find({ equipmentId: _id }, { projection: { "customer.email": 0 } }).sort({ createdAt: -1 }).limit(20).toArray();
+  const items = await reviews.find({ equipmentId: _id }, { projection: { "customer.email": 0 } }).sort({ createdAt: -1 }).limit(100).toArray();
   res.json(items);
 });
 
