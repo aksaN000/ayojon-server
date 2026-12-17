@@ -1,6 +1,6 @@
 # Ayojon API
 
-REST API for [Ayojon](https://github.com/aksaN000/ayojon-client), an equipment rental marketplace for Bangladesh. It handles listings, live availability, bookings, Stripe payments, deposits, reviews, favourites, role-based dashboards and analytics.
+REST API for [Ayojon](https://github.com/aksaN000/ayojon-client), an equipment rental marketplace for Bangladesh. It handles listings, live availability, bookings, Stripe payments, deposits, reviews, favorites, role-based dashboards and analytics.
 
 **Live site:** https://ayojon-rentals.vercel.app
 
@@ -45,7 +45,7 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/equipment` | public | Approved equipment with `search`, `category`, `district`, `rentalType`, `minPrice`, `maxPrice`, `availability`, `sort`, `page`, `limit` |
-| GET | `/equipment/featured` | public | 6 approved items, using `.limit(6)` |
+| GET | `/equipment/featured` | public | The 6 most rented approved items, using a MongoDB `$limit: 6` stage |
 | GET | `/equipment/recent` | public | Recently added equipment |
 | GET | `/equipment/categories` | public | Listings and lowest price per category |
 | GET | `/equipment/owners` | public | Top verified owners |
@@ -55,33 +55,34 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | GET | `/equipment/:id/calendar` | logged in | Units free on each day |
 | GET | `/equipment/:id/quote` | logged in | Availability and price for a date range |
 | POST | `/equipment` | owner | Add equipment (status pending) |
-| PATCH | `/equipment/:id` | owner of it, admin | Update equipment |
+| PATCH | `/equipment/:id` | owner of it, admin | Update equipment. An owner changing the name, description, photo, brand, model or category of an approved listing sends it back for review, and stock cannot drop below units already booked |
 | DELETE | `/equipment/:id` | owner of it, admin | Delete equipment without active rentals |
-| POST | `/bookings/checkout` | customer | Hold stock and create a Stripe Checkout session |
-| POST | `/bookings/confirm` | customer | Confirm a paid session from the success page |
+| POST | `/bookings/checkout` | customer | Hold stock and create a Stripe Checkout session (at most 3 unpaid checkouts open per customer) |
+| POST | `/bookings/confirm` | logged in, own booking | Confirm a paid session from the success page |
 | GET | `/bookings/mine` | customer | The customer's rentals, paginated |
 | GET | `/bookings/owner` | owner | Rentals of the owner's equipment, paginated |
 | GET | `/bookings/:id` | customer, owner, admin | One booking |
-| PATCH | `/bookings/:id/handover` | owner | Record handover with photos |
-| PATCH | `/bookings/:id/return` | owner | Record return, settle the deposit and refund it |
-| POST | `/bookings/:id/cancel` | customer, owner | Cancel and refund by policy |
+| PATCH | `/bookings/:id/handover` | owner | Record handover with the renter's pickup code and photos, from 2 days before the start until the end date |
+| PATCH | `/bookings/:id/return` | owner | Record return with the renter's return code, settle the deposit and refund it |
+| POST | `/bookings/:id/cancel` | customer, owner, admin | Cancel a confirmed rental: customers are refunded by policy, owner and admin cancellations refund in full |
 | POST | `/stripe/webhook` | Stripe | Payment confirmation and expiry |
-| GET, POST, DELETE | `/favorites` | customer | Favourite equipment |
+| GET, POST, DELETE | `/favorites` | customer | Favorite equipment |
+| GET | `/favorites/ids` | customer | IDs of the customer's favorites, for heart buttons |
 | POST | `/reviews` | customer | Review a completed rental |
 | GET | `/reviews/latest`, `/reviews/equipment/:id` | public | Reviews |
 | GET, PATCH | `/users/me` | logged in | Profile |
 | POST | `/users/me/verification` | owner | Submit an NID or trade licence |
-| GET, PATCH | `/admin/users`, `/admin/users/:id/role`, `/admin/users/:id/status` | admin | Users, roles and suspension |
+| GET, PATCH | `/admin/users`, `/admin/users/:id/role`, `/admin/users/:id/status` | admin | Users, roles and suspension. Listings of suspended or demoted owners are hidden and cannot be booked |
 | GET, PATCH | `/admin/verifications`, `/admin/users/:id/verification` | admin | Owner verification queue |
 | GET, PATCH | `/admin/equipment`, `/admin/equipment/:id/status` | admin | All equipment, approve or reject |
 | GET | `/admin/rentals` | admin | All rentals |
 | GET | `/analytics/admin` | admin | Users, equipment, bookings, approvals, revenue, monthly statistics |
 | GET | `/analytics/owner` | owner | Listed equipment, completed rentals, earnings, monthly earnings, utilisation |
 | POST | `/uploads/image` | rate limited | Upload an image to imgbb without exposing the API key |
-| GET | `/cron/booking-status` | cron secret | Expire holds and close finished rentals |
-| GET | `/cron/daily` | cron secret | Rebuild the sample data around today, then update booking statuses |
+| GET | `/cron/booking-status` | cron secret | Expire holds, close finished rentals and cancel rentals never handed over |
+| GET | `/cron/daily` | cron secret | Update booking statuses, then rebuild the sample data around today |
 
-Errors return `{ "message": "..." }` with a matching status code (400, 401, 403, 404, 409).
+Errors return `{ "message": "..." }` with a matching status code: 400 invalid input, 401 not logged in, 402 payment not completed, 403 wrong role, 404 not found, 409 conflict, 429 too many attempts, 502 image host error, 503 payments not configured.
 
 ## Rental types and categories
 
@@ -91,9 +92,9 @@ Listings belong to one of fifteen categories: Event Equipment, Decoration & Part
 
 ## Scheduled jobs
 
-`updateBookingStatuses` expires abandoned payment holds and closes rentals whose end date passed more than three days ago without a recorded return, refunding the customer's deposit in full. It runs every 15 minutes with node-cron when the server runs as a long-lived process.
+`updateBookingStatuses` expires abandoned payment holds. For rentals whose end date passed more than three days ago, a rental that was handed over but never recorded as returned is closed and its deposit refunded, and a rental that was never handed over (an owner no-show) is cancelled with a full refund. A payment that arrives after its hold expired is confirmed only if the stock is still free, otherwise it is refunded in full. Refunds reserve the amount atomically before calling Stripe with an idempotency key, so repeated requests cannot refund twice. It runs every 15 minutes with node-cron when the server runs as a long-lived process.
 
-In production, Vercel Cron (`vercel.json`) calls `/cron/daily` every night at 2 am Dhaka time. It rebuilds the sample data relative to today, so the demo always has upcoming rentals, rentals out now and a current year of history, and then runs `updateBookingStatuses`. Sample listings and users keep the same IDs on every refresh, so links and favourites stay valid. Accounts and listings created by real users are kept; bookings and favourites on sample listings are cleared with the rest of the sample data. The same refresh runs locally with `npm run seed`.
+In production, Vercel Cron (`vercel.json`) calls `/cron/daily` every night at 2 am Dhaka time. It rebuilds the sample data relative to today, so the demo always has upcoming rentals, rentals out now and a current year of history, and then runs `updateBookingStatuses`. Sample listings and users keep the same IDs on every refresh, so links and favorites stay valid. Only sample records are replaced. Accounts, listings, bookings, payments and reviews created by real users are kept; their booked stock is reserved before the sample history is generated, and their reviews count towards ratings. The demo renter's favorites are reset. The same refresh runs locally with `npm run seed`.
 
 ## npm packages
 
