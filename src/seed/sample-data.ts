@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import { collections, type UserDoc } from "../db.js";
 import { addDays, DAY, dayKey, todayInDhaka } from "../services/dates.js";
 import { priceBooking } from "../services/pricing.js";
-import type { BookingDoc, EquipmentDoc, PaymentDoc, ReviewDoc, UserInfo } from "../types.js";
+import type { BookingDoc, ClaimDoc, EquipmentDoc, PaymentDoc, ReviewDoc, UserInfo } from "../types.js";
 import { ITEMS, OWNERS } from "./catalog.js";
 
 const SEED = 20261217;
@@ -266,7 +266,7 @@ export async function refreshSampleData(clientUrl: string) {
     start: Date,
     days: number,
     status: BookingDoc["status"],
-    options: { qty?: number; claim?: number; reviewed?: boolean } = {},
+    options: { qty?: number; claim?: number; claimReason?: string; claimStatus?: ClaimDoc["status"]; reply?: string; overdue?: boolean; reviewed?: boolean } = {},
   ) => {
     const end = addDays(start, days - 1);
     const blockedUntil = addDays(end, item.bufferDays);
@@ -285,6 +285,10 @@ export async function refreshSampleData(clientUrl: string) {
     const claim = options.claim ?? 0;
 
     const handedOver = ["handed_over", "completed"].includes(status);
+    const returnedAt = new Date(end.getTime() + 20 * 3600 * 1000);
+    const claimReason = claim
+      ? (options.claimReason ?? pick(["Two chairs returned with cracked legs.", "One light returned with a broken lens.", "Fabric torn near one pole."]))
+      : "";
     const booking: BookingDoc & { _id: ObjectId } = {
       _id,
       equipment: { id: item._id, name: item.name, image: item.image, category: item.category, rentalType: item.rentalType },
@@ -304,17 +308,33 @@ export async function refreshSampleData(clientUrl: string) {
       paymentStatus: status === "cancelled" ? "partially_refunded" : status === "completed" ? (claim >= price.deposit ? "paid" : "partially_refunded") : "paid",
       holdExpiresAt: null,
       stripeSessionId: null,
-      handover: handedOver ? { photos: [], note: "Counted and checked with the customer at handover.", at: new Date(start.getTime() + 9 * 3600 * 1000) } : null,
+      handover: handedOver
+        ? { photos: claim ? [item.image] : [], note: "Counted and checked with the customer at handover.", at: new Date(start.getTime() + 9 * 3600 * 1000) }
+        : null,
       returned:
         status === "completed"
           ? {
-              photos: [],
+              photos: claim ? [item.image] : [],
               note: claim ? "Returned with damage noted below." : "Returned complete and in good condition.",
-              at: new Date(end.getTime() + 20 * 3600 * 1000),
+              at: returnedAt,
               damageClaim: claim,
-              claimReason: claim ? pick(["Two chairs returned with cracked legs.", "One light returned with a broken lens.", "Fabric torn near one pole."]) : "",
+              claimReason,
             }
           : null,
+      claim:
+        status === "completed" && claim
+          ? {
+              amount: claim,
+              reason: claimReason,
+              status: options.claimStatus ?? "accepted",
+              respondBy: new Date(returnedAt.getTime() + 48 * 3600 * 1000),
+              reply: options.reply ?? null,
+              replyPhotos: [],
+              decision: null,
+              settledAt: ["pending", "disputed"].includes(options.claimStatus ?? "accepted") ? null : new Date(returnedAt.getTime() + 48 * 3600 * 1000),
+            }
+          : null,
+      overdue: options.overdue ?? false,
       pickupCode: String(between(0, 999_999)).padStart(6, "0"),
       returnCode: String(between(0, 999_999)).padStart(6, "0"),
       sampleRenter: customer.id !== nusrat.id,
@@ -375,6 +395,21 @@ export async function refreshSampleData(clientUrl: string) {
   makeBooking(byKey("pa-sound-system"), nusrat, addDays(today, -40), 1, "completed", { qty: 1, reviewed: true });
   makeBooking(byKey("plastic-chair"), nusrat, addDays(today, -12), 2, "completed", { qty: 150 });
   makeBooking(byKey("fairy-lights"), nusrat, addDays(today, 2), 2, "confirmed", { qty: 6 });
+  const pendingClaim = makeBooking(byKey("deg-cooking-pot"), nusrat, addDays(today, -3), 2, "completed", {
+    qty: 4,
+    claim: 300,
+    claimReason: "One deg returned with a dented lid that no longer closes.",
+    claimStatus: "pending",
+  });
+  if (pendingClaim?.claim) pendingClaim.claim.respondBy = new Date(now.getTime() + 40 * 3600 * 1000);
+  makeBooking(byKey("round-table"), pick(customers), addDays(today, -5), 1, "completed", {
+    qty: 12,
+    claim: 1200,
+    claimReason: "Two tablecloths came back with burn marks from a chafing dish burner and cannot be used again.",
+    claimStatus: "disputed",
+    reply: "The marks were already there at delivery. The handover photo is taken from far away and does not show the cloths up close.",
+  });
+  makeBooking(byKey("generator-20kva"), pick(customers), addDays(today, -9), 3, "handed_over", { qty: 1, overdue: true });
   makeBooking(byKey("stand-fan"), nusrat, addDays(today, -1), 3, "handed_over", { qty: 10 });
 
   const completed = bookingDocs.filter((b) => b.status === "completed");
