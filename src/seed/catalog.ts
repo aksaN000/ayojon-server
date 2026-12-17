@@ -78,12 +78,6 @@ export const ITEMS: ItemSeed[] = [
     terms: "Return scrubbed. Pots blackened beyond normal use are charged a ৳300 cleaning fee.",
   },
   {
-    key: "pa-sound-system", owner: "soundwave", name: "PA sound system 2,000 W with operator", category: "Sound & Lighting", brand: "JBL", model: "EON715 pair + Yamaha MG10XU mixer", condition: "Like new",
-    rentalPrice: 6500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 15000, deliveryFee: 1500, serviceOption: { kind: "operator", fee: 2500, feeType: "per_day" }, cancellationPolicy: "moderate", typicalQty: [1, 2],
-    description: "A pair of powered speakers on stands, a 10-channel mixer, two wired microphones and all cables. Covers events of up to 400 guests. Add our operator to run it for the whole programme.",
-    terms: "Power from a stable line or generator only. Liquid damage is charged at repair cost from the deposit.",
-  },
-  {
     key: "wireless-microphone", owner: "soundwave", name: "Wireless microphone set (2 handheld)", category: "Sound & Lighting", brand: "Sennheiser", model: "Evolution wireless, 2 handheld", condition: "Good",
     rentalPrice: 900, rentalType: "daily", totalQuantity: 10, bufferDays: 0, deposit: 8000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 3],
     description: "Two handheld wireless microphones with a dual receiver, batteries included. Clear sound for speeches, nasheed and stage programmes.",
@@ -186,19 +180,6 @@ export const ITEMS: ItemSeed[] = [
     terms: "Tolls and parking are paid by the customer. Overtime beyond 10 hours is ৳500 per hour.",
   },
   {
-    key: "power-tiller", owner: "agrohire", name: "Power tiller (two-wheel tractor)", category: "Agriculture Equipment", brand: "Dongfeng", model: "DF-12L", condition: "Fair",
-    rentalPrice: 2500, rentalType: "daily", totalQuantity: 4, bufferDays: 1, deposit: 10000, deliveryFee: 1500, serviceOption: { kind: "operator", fee: 800, feeType: "per_day" }, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A 12 hp power tiller for land preparation before Boro and Aman seasons. Book with our operator, or self-operate with experience.",
-    terms: "Diesel is paid by the customer. Tines damaged by stones or rubble are charged at cost.",
-  },
-  {
-    key: "water-pump", owner: "agrohire", name: "Diesel irrigation water pump", category: "Agriculture Equipment", brand: "Kirloskar", model: "3 inch centrifugal", condition: "Good",
-    rentalPrice: 900, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
-    description: "A 3-inch diesel pump for irrigation, pond draining and flood water removal, with suction and delivery hoses.",
-    terms: "Run with a clean intake strainer. Hoses cut or burnt are charged at cost.",
-    status: "pending",
-  },
-  {
     key: "projector", owner: "ctg", name: "Full HD projector with 120 inch screen", category: "Electronics", brand: "Panasonic", model: "PT-VMZ71 + tripod screen", condition: "Like new",
     rentalPrice: 2500, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 15000, deliveryFee: 600, serviceOption: { kind: "setup", fee: 800, feeType: "per_booking" }, cancellationPolicy: "flexible", typicalQty: [1, 2],
     description: "A bright 4,000-lumen projector with a 120-inch tripod screen for seminars, wedding slideshows and match screenings.",
@@ -256,12 +237,6 @@ export const ITEMS: ItemSeed[] = [
     terms: "Check with the venue's fire alarm first. Use only the fluid we supply.",
   },
   {
-    key: "ips-inverter", owner: "powerup", name: "IPS inverter with battery, 1,000 VA", category: "Power & Generators", brand: "Luminous", model: "1,000 VA IPS with Inverlast tubular battery", condition: "Good",
-    rentalPrice: 3500, rentalType: "monthly", totalQuantity: 12, bufferDays: 1, deposit: 8000, deliveryFee: 1000, serviceOption: { kind: "setup", fee: 500, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [1, 2],
-    description: "Keeps fans, lights and the router running through load-shedding. Runs four fans and six lights for about three hours. Installation by our electrician.",
-    terms: "Do not connect air conditioners, irons or water heaters. Battery water is checked free once a month.",
-  },
-  {
     key: "telephoto-lens", owner: "lensrent", name: "Canon 70-200 mm f/2.8 telephoto lens", category: "Photography Equipment", brand: "Canon", model: "EF 70-200mm f/2.8L IS II USM", condition: "Like new",
     rentalPrice: 1800, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 25000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "strict", typicalQty: [1, 1],
     description: "A fast telephoto zoom for stage candids, sports and wildlife, for Canon EF and RF bodies with an adapter. Comes with hood, caps and a padded pouch. Pickup from our Dhanmondi studio.",
@@ -291,12 +266,6 @@ export const ITEMS: ItemSeed[] = [
     rentalPrice: 7000, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 5000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "moderate", typicalQty: [1, 1],
     description: "An air-conditioned microbus with a licensed driver for wedding guests, airport runs and day trips. Fuel for 150 km is included.",
     terms: "Tolls, parking and the driver's meals on long trips are paid by the customer. Overtime beyond 12 hours is ৳500 per hour.",
-  },
-  {
-    key: "covered-van", owner: "earthworks", name: "Covered van, 1.5 ton, with driver", category: "Vehicles & Transportation", brand: "Tata", model: "Light truck with tarpaulin cover", condition: "Good",
-    rentalPrice: 9000, rentalType: "daily", totalQuantity: 2, bufferDays: 0, deposit: 5000, deliveryFee: 0, serviceOption: { kind: "operator", fee: 1500, feeType: "per_day" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
-    description: "A covered 1.5 tonne van with driver for house shifting, event gear and shop stock. Add two loading helpers if you need them.",
-    terms: "Fuel for 100 km included. Loading helpers are booked as the service option. Fragile items must be packed by the customer.",
   },
   {
     key: "paddy-thresher", owner: "agrohire", name: "Paddy thresher with operator", category: "Agriculture Equipment", brand: "Local make", model: "Diesel drum thresher", condition: "Good",
@@ -329,22 +298,10 @@ export const ITEMS: ItemSeed[] = [
     terms: "Use only as prescribed by a doctor. Keep two feet from walls and away from cooking gas.",
   },
   {
-    key: "nebulizer", owner: "careathome", name: "Compressor nebulizer machine", category: "Medical & Care", brand: "Boreal", model: "Compressor nebulizer", condition: "Good",
-    rentalPrice: 500, rentalType: "weekly", totalQuantity: 10, bufferDays: 1, deposit: 2000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A compressor nebulizer with adult and child masks for asthma and chest infections. A new mask kit is included with every rental.",
-    terms: "The mask kit is yours to keep. Return the compressor clean and dry.",
-  },
-  {
     key: "camping-tent", owner: "trailtent", name: "Camping tent, 4 person, waterproof", category: "Camping & Outdoor", brand: "Naturehike", model: "P-Series 4 person", condition: "Good",
     rentalPrice: 500, rentalType: "daily", totalQuantity: 12, bufferDays: 1, deposit: 3000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 3],
     description: "A double-wall dome tent for four with rainfly and groundsheet, ready for Sajek, Bandarban, Tanguar Haor or a beach night at Saint Martin's.",
     terms: "Return dry or pay a ৳200 drying fee. Torn mesh is charged at repair cost. Pickup from Zindabazar, Sylhet.",
-  },
-  {
-    key: "sleeping-bag", owner: "trailtent", name: "Sleeping bag, comfort 10°C", category: "Camping & Outdoor", brand: "Naturehike", model: "U250 envelope", condition: "Good",
-    rentalPrice: 150, rentalType: "daily", totalQuantity: 30, bufferDays: 1, deposit: 1000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [2, 6],
-    description: "Washable envelope sleeping bags rated for cool hill nights. Every bag is laundered between rentals.",
-    terms: "Do not use inside the tent with wet clothes. Burns from fires are charged at ৳1,000.",
   },
   {
     key: "camping-stove", owner: "trailtent", name: "Portable gas camping stove with pot set", category: "Camping & Outdoor", brand: "Fire-Maple", model: "FMS-117T with pot set", condition: "Good",
@@ -411,6 +368,7 @@ export const ITEMS: ItemSeed[] = [
     rentalPrice: 5000, rentalType: "monthly", totalQuantity: 4, bufferDays: 2, deposit: 15000, deliveryFee: 1500, serviceOption: { kind: "setup", fee: 500, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
     description: "A folding home treadmill with incline, for doctor-advised walking or keeping fit through the monsoon. Delivered and set up in your room.",
     terms: "Maximum user weight 110 kg. Use a voltage stabiliser. Belt damage from misuse is charged at cost.",
+    status: "pending",
   },
   {
     key: "football-field", owner: "khelaghor", name: "Football field for tournaments, full day", category: "Venues & Spaces", brand: "Khelaghor", model: "7-a-side turf with floodlights", condition: "Good",
@@ -437,9 +395,39 @@ export const ITEMS: ItemSeed[] = [
     terms: "Every piece is counted at handover and return. Missing pieces are charged at cost.",
   },
   {
-    key: "pressure-washer", owner: "buildeasy", name: "Pressure washer, 150 bar", category: "Tools & DIY", brand: "Local make", model: "Electric 150 bar washer", condition: "Good",
-    rentalPrice: 1200, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 6000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "An electric pressure washer for cars, motorbikes, rooftops, water tanks and mossy walls before Eid or a paint job.",
-    terms: "Use clean tap water only. Never point the jet at people or animals.",
+    key: "cordless-drill", owner: "buildeasy", name: "Cordless drill driver kit (20V)", category: "Tools & DIY", brand: "DeWalt", model: "20V MAX drill driver", condition: "Like new",
+    rentalPrice: 500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 6000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A 20V cordless drill driver with two batteries, a charger and a set of drill and screwdriver bits. Hang shelves, curtains and fans or assemble furniture without buying a drill.",
+    terms: "Batteries come charged. Bits are consumables and charged if broken. Do not use for masonry hammer drilling.",
+  },
+  {
+    key: "step-ladder", owner: "buildeasy", name: "Fibreglass step ladder, 8 ft", category: "Tools & DIY", brand: "Local make", model: "Fibreglass A-frame, 8 ft", condition: "Good",
+    rentalPrice: 400, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 3000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A sturdy 8 ft fibreglass step ladder that does not conduct electricity, safe for hanging fairy lights, fixing fans and painting ceilings.",
+    terms: "Always open fully and lock the spreaders. Do not stand on the top step. Bent rungs are charged at repair cost.",
+  },
+  {
+    key: "dj-controller", owner: "soundwave", name: "DJ mixer and controller setup", category: "Sound & Lighting", brand: "Pioneer DJ", model: "DJM-900 mixer with two decks", condition: "Like new",
+    rentalPrice: 4000, rentalType: "daily", totalQuantity: 2, bufferDays: 0, deposit: 25000, deliveryFee: 1000, serviceOption: { kind: "operator", fee: 3000, feeType: "per_day" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A club-standard four-channel DJ mixer with two decks, headphones and cables, for holud nights, birthdays and corporate parties. Book our DJ to play the whole night.",
+    terms: "Power from a stable line or generator only. Liquid damage is charged at repair cost from the deposit.",
+  },
+  {
+    key: "power-station", owner: "powerup", name: "Portable power station, 1,000 Wh", category: "Power & Generators", brand: "Jackery", model: "Explorer 1000", condition: "Like new",
+    rentalPrice: 1500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 15000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "A silent battery power station with wall sockets and USB ports. Keeps a router, laptop, lights and a fan running through load-shedding, or powers a photo booth or speaker where there is no plug.",
+    terms: "Returned charged above 50% or a ৳200 charging fee applies. Do not connect cooking appliances or air conditioners.",
+  },
+  {
+    key: "balloon-arch", owner: "phoolkoli", name: "Balloon arch with stand", category: "Decoration & Party", brand: "Phoolkoli", model: "Organic arch, 8 ft", condition: "New",
+    rentalPrice: 2500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 3000, deliveryFee: 800, serviceOption: { kind: "setup", fee: 800, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A full balloon arch on a reusable frame in your choice of colours, for birthdays, aqiqah, shop openings and school events. Our crew inflates and builds it on site.",
+    terms: "Balloons are made fresh for each booking. Keep away from heat and sharp decorations.",
+  },
+  {
+    key: "tractor", owner: "agrohire", name: "Tractor with rotavator and operator", category: "Agriculture Equipment", brand: "Local make", model: "45 hp tractor with rotavator", condition: "Good",
+    rentalPrice: 1800, rentalType: "hourly", totalQuantity: 2, bufferDays: 0, deposit: 8000, deliveryFee: 1500, serviceOption: noService, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A 45 hp tractor with a rotavator and an experienced driver, for preparing land before Boro and Aman seasons. Diesel is included in the hourly rate.",
+    terms: "Minimum booking is 3 hours. The field must be reachable by road. Stones and buried rubble must be cleared first.",
   },
 ];
