@@ -1,13 +1,26 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { clientUrl } from "../config.js";
 import { HttpError } from "../middleware/errors.js";
+import { refreshSampleData } from "../seed/sample-data.js";
 import { updateBookingStatuses } from "../services/jobs.js";
 
 const router = Router();
 
-router.get("/booking-status", async (req, res) => {
+function requireCronSecret(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, "Not allowed");
+}
+
+router.get("/booking-status", async (req, res) => {
+  requireCronSecret(req);
   res.json(await updateBookingStatuses());
+});
+
+router.get("/daily", async (req, res) => {
+  requireCronSecret(req);
+  const sampleData = await refreshSampleData(clientUrl());
+  const statuses = await updateBookingStatuses();
+  res.json({ sampleData, statuses });
 });
 
 export default router;
