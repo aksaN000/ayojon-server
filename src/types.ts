@@ -5,17 +5,22 @@ export type Role = (typeof ROLES)[number];
 
 export const CATEGORIES = [
   "Event Equipment",
+  "Decoration & Party",
+  "Catering & Kitchen",
   "Sound & Lighting",
   "Power & Generators",
   "Photography Equipment",
+  "Electronics",
   "Construction Equipment",
   "Vehicles & Transportation",
   "Agriculture Equipment",
-  "Electronics",
+  "Medical & Care",
+  "Camping & Outdoor",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const RENTAL_TYPES = ["daily", "weekly", "monthly"] as const;
+export const RENTAL_TYPES = ["hourly", "daily", "weekly", "monthly"] as const;
+export const MAX_HOURS = 12;
 export type RentalType = (typeof RENTAL_TYPES)[number];
 
 export const CONDITIONS = ["New", "Like new", "Good", "Fair"] as const;

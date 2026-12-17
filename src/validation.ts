@@ -6,6 +6,7 @@ import {
   CATEGORIES,
   CONDITIONS,
   EQUIPMENT_STATUSES,
+  MAX_HOURS,
   RENTAL_TYPES,
   ROLES,
   SERVICE_KINDS,
@@ -35,7 +36,7 @@ const equipmentFields = {
     district: z.enum(DISTRICT_NAMES as [string, ...string[]], { message: "Please choose a district" }),
   }),
   rentalPrice: money("rental price", 10_000_000).refine((price) => price >= 1, "Rental price must be at least 1 taka"),
-  rentalType: z.enum(RENTAL_TYPES, { message: "Please choose daily, weekly or monthly" }),
+  rentalType: z.enum(RENTAL_TYPES, { message: "Please choose hourly, daily, weekly or monthly" }),
   totalQuantity: z.coerce
     .number({ message: "Please enter the quantity" })
     .int("Quantity must be a whole number")
@@ -93,11 +94,19 @@ const day = z.string().transform((value, ctx) => {
   return date;
 });
 
+const hoursField = z.coerce
+  .number()
+  .int()
+  .min(1, "Book at least 1 hour")
+  .max(MAX_HOURS, `Hourly rentals can be at most ${MAX_HOURS} hours`)
+  .optional();
+
 export const quoteQuerySchema = z
   .object({
     startDate: day,
     endDate: day,
     quantity: z.coerce.number().int().min(1, "Quantity must be at least 1").max(10_000),
+    hours: hoursField,
     delivery: z.enum(["true", "false"]).transform((v) => v === "true").catch(false),
     withService: z.enum(["true", "false"]).transform((v) => v === "true").catch(false),
   })
@@ -119,6 +128,7 @@ export const bookingSchema = z
     startDate: day,
     endDate: day,
     quantity: z.coerce.number().int().min(1, "Quantity must be at least 1").max(10_000),
+    hours: hoursField,
     contactNumber: z
       .string()
       .trim()
