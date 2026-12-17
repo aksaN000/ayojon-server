@@ -24,23 +24,42 @@ export function bookingFor(booking: BookingDoc, viewer: Viewer) {
 export async function checkCode(booking: BookingDoc & { _id: ObjectId }, kind: "pickup" | "return", code: string) {
   const { bookings } = await collections();
   const now = new Date();
-  if (booking.codeLockedUntil && booking.codeLockedUntil > now) {
-    const minutes = Math.ceil((booking.codeLockedUntil.getTime() - now.getTime()) / 60_000);
+  const gate = await bookings.findOneAndUpdate(
+    {
+      _id: booking._id,
+      $and: [
+        { $or: [{ codeLockedUntil: null }, { codeLockedUntil: { $exists: false } }, { codeLockedUntil: { $lte: now } }] },
+        { $or: [{ codeAttempts: { $exists: false } }, { codeAttempts: { $lt: MAX_CODE_ATTEMPTS } }] },
+      ],
+    },
+    { $inc: { codeAttempts: 1 } },
+    { returnDocument: "after" },
+  );
+  if (!gate) {
+    const current = await bookings.findOne({ _id: booking._id }, { projection: { codeLockedUntil: 1 } });
+    const until = current?.codeLockedUntil && current.codeLockedUntil > now ? current.codeLockedUntil : new Date(now.getTime() + CODE_LOCK_MINUTES * 60_000);
+    if (!current?.codeLockedUntil || current.codeLockedUntil <= now) {
+      await bookings.updateOne({ _id: booking._id }, { $set: { codeLockedUntil: until, codeAttempts: 0 } });
+    }
+    const minutes = Math.ceil((until.getTime() - now.getTime()) / 60_000);
     throw new HttpError(429, `Too many wrong codes. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`);
   }
-  const expected = Buffer.from(kind === "pickup" ? booking.pickupCode : booking.returnCode);
+
+  const expected = Buffer.from(kind === "pickup" ? gate.pickupCode : gate.returnCode);
   const given = Buffer.from(code);
   if (expected.length === given.length && timingSafeEqual(expected, given)) {
     await bookings.updateOne({ _id: booking._id }, { $set: { codeAttempts: 0, codeLockedUntil: null } });
     return;
   }
-  const attempts = (booking.codeAttempts ?? 0) + 1;
-  const locked = attempts >= MAX_CODE_ATTEMPTS;
-  await bookings.updateOne(
-    { _id: booking._id },
-    { $set: locked ? { codeAttempts: 0, codeLockedUntil: new Date(now.getTime() + CODE_LOCK_MINUTES * 60_000) } : { codeAttempts: attempts } },
-  );
-  if (locked) throw new HttpError(429, `Too many wrong codes. Try again in ${CODE_LOCK_MINUTES} minutes.`);
+
+  const attempts = gate.codeAttempts ?? 1;
+  if (attempts >= MAX_CODE_ATTEMPTS) {
+    await bookings.updateOne(
+      { _id: booking._id },
+      { $set: { codeAttempts: 0, codeLockedUntil: new Date(now.getTime() + CODE_LOCK_MINUTES * 60_000) } },
+    );
+    throw new HttpError(429, `Too many wrong codes. Try again in ${CODE_LOCK_MINUTES} minutes.`);
+  }
   const left = MAX_CODE_ATTEMPTS - attempts;
   throw new HttpError(
     400,
