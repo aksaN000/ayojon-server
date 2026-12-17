@@ -79,6 +79,8 @@ async function findUser(email: string) {
   return users.findOne({ email });
 }
 
+const PENDING_VERIFICATION: Record<string, string> = { buildeasy: "sample-trade-licence.svg", agrohire: "sample-nid.svg" };
+
 const stableId = (label: string) => new ObjectId(createHash("md5").update(`ayojon:${label}`).digest("hex").slice(0, 24));
 
 export async function refreshSampleData(clientUrl: string) {
@@ -113,7 +115,7 @@ export async function refreshSampleData(clientUrl: string) {
     }
     const _id = stableId(`owner:${owner.key}`);
     const email = `${owner.key}@owners.ayojon.app`;
-    const pendingVerification = owner.key === "buildeasy";
+    const pendingDocument = PENDING_VERIFICATION[owner.key];
     await users.insertOne({
       _id,
       name: owner.name,
@@ -125,8 +127,8 @@ export async function refreshSampleData(clientUrl: string) {
       address: `${owner.area}, ${owner.district}`,
       ownerVerification: owner.verified
         ? { status: "verified", documentUrl: null, note: "Verified during setup" }
-        : pendingVerification
-          ? { status: "pending", documentUrl: `${clientUrl}/samples/sample-trade-licence.svg`, note: null }
+        : pendingDocument
+          ? { status: "pending", documentUrl: `${clientUrl}/samples/${pendingDocument}`, note: null }
           : { status: "none", documentUrl: null, note: null },
       createdAt: monthsAgo(between(13, 30)),
       updatedAt: now,

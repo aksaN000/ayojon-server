@@ -282,6 +282,7 @@ export const ITEMS: ItemSeed[] = [
     rentalPrice: 1500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 8000, deliveryFee: 1000, serviceOption: noService, cancellationPolicy: "moderate", typicalQty: [1, 1],
     description: "A 90 kg vibratory plate for compacting sand, brick chips and soil before floors, driveways and paving.",
     terms: "Petrol is paid by the customer. Do not run on concrete or asphalt.",
+    status: "pending",
   },
   {
     key: "microbus", owner: "ctg", name: "Microbus with driver, 11 seats", category: "Vehicles & Transportation", brand: "Toyota", model: "HiAce 2016", condition: "Good",
