@@ -1,0 +1,216 @@
+import type { EquipmentDoc } from "../types.js";
+
+export type OwnerSeed = { key: string; name: string; area: string; district: string; verified: boolean; phone: string };
+
+export const OWNERS: OwnerSeed[] = [
+  { key: "demo", name: "Farhan Kabir", area: "Mirpur 10", district: "Dhaka", verified: true, phone: "01811000002" },
+  { key: "bismillah", name: "Bismillah Shamiana House", area: "Azimpur", district: "Dhaka", verified: true, phone: "01711000101" },
+  { key: "soundwave", name: "SoundWave Events", area: "Moghbazar", district: "Dhaka", verified: true, phone: "01711000102" },
+  { key: "powerup", name: "PowerUp Generators BD", area: "Tejgaon", district: "Dhaka", verified: true, phone: "01711000103" },
+  { key: "lensrent", name: "LensRent Dhaka", area: "Dhanmondi", district: "Dhaka", verified: true, phone: "01711000104" },
+  { key: "buildeasy", name: "BuildEasy Tools", area: "Badda", district: "Dhaka", verified: false, phone: "01711000105" },
+  { key: "ctg", name: "Chattogram Event Supply", area: "Agrabad", district: "Chattogram", verified: true, phone: "01711000106" },
+  { key: "agrohire", name: "Green Field Agro Hire", area: "Sadar", district: "Gazipur", verified: false, phone: "01711000107" },
+];
+
+type ItemSeed = Pick<
+  EquipmentDoc,
+  "name" | "category" | "brand" | "model" | "condition" | "rentalPrice" | "rentalType" | "totalQuantity" | "bufferDays" | "deposit" | "deliveryFee" | "serviceOption" | "cancellationPolicy"
+> & {
+  key: string;
+  owner: string;
+  description: string;
+  terms: string;
+  typicalQty: [number, number];
+  status?: "pending" | "rejected";
+  rejectionReason?: string;
+};
+
+const noService = { kind: "none", fee: 0, feeType: "per_booking" } as const;
+
+export const ITEMS: ItemSeed[] = [
+  {
+    key: "plastic-chair", owner: "demo", name: "Plastic chairs (white, armless)", category: "Event Equipment", brand: "RFL", model: "Classic armless", condition: "Good",
+    rentalPrice: 25, rentalType: "daily", totalQuantity: 600, bufferDays: 1, deposit: 3000, deliveryFee: 1200, serviceOption: { kind: "setup", fee: 1500, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [80, 300],
+    description: "Sturdy white plastic chairs for holud, wedding receptions, milad and community events. Cleaned after every rental and delivered stacked in covered vans. Setup crew can arrange rows or banquet layouts for you.",
+    terms: "Count the chairs at handover and return. Broken chairs are charged at ৳450 each from the deposit. Keep chairs away from open fire and cooking areas.",
+  },
+  {
+    key: "cushioned-banquet-chair", owner: "bismillah", name: "Cushioned banquet chairs with covers", category: "Event Equipment", brand: "Hatil", model: "Banquet steel frame", condition: "Like new",
+    rentalPrice: 70, rentalType: "daily", totalQuantity: 300, bufferDays: 1, deposit: 5000, deliveryFee: 1500, serviceOption: { kind: "setup", fee: 2000, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [50, 200],
+    description: "Padded banquet chairs with washable white or gold covers and sashes, ideal for wedding receptions, walima and corporate dinners. Covers are laundered after each booking.",
+    terms: "Stains that need special cleaning are charged ৳150 per cover. Chairs must stay indoors or under shamiana cover.",
+  },
+  {
+    key: "round-table", owner: "bismillah", name: "Round banquet tables (8 seater)", category: "Event Equipment", brand: "Local make", model: "5 ft round, folding legs", condition: "Good",
+    rentalPrice: 350, rentalType: "daily", totalQuantity: 80, bufferDays: 1, deposit: 4000, deliveryFee: 1500, serviceOption: { kind: "setup", fee: 1500, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [10, 40],
+    description: "Five-foot round tables that seat eight comfortably, with white tablecloths included. A standard choice for wedding dinners and aqiqah lunches.",
+    terms: "Tablecloths are included. Burn marks or deep scratches are charged from the deposit at repair cost.",
+  },
+  {
+    key: "shamiana-section", owner: "bismillah", name: "Shamiana section, 20 x 20 ft, waterproof", category: "Event Equipment", brand: "Bismillah", model: "Waterproof pandal", condition: "Good",
+    rentalPrice: 3500, rentalType: "daily", totalQuantity: 16, bufferDays: 1, deposit: 10000, deliveryFee: 2500, serviceOption: { kind: "setup", fee: 1200, feeType: "per_day" }, cancellationPolicy: "strict", typicalQty: [2, 8],
+    description: "Colourful waterproof shamiana sections, 400 sq ft each, joined together for rooftop and courtyard events. Includes bamboo or steel poles, side walls and our crew to put it up and take it down.",
+    terms: "Setup needs vehicle access within 50 metres. No nails or tape on the fabric. Storm damage is shared 50/50 after inspection.",
+  },
+  {
+    key: "stage-platform", owner: "ctg", name: "Stage platform with backdrop frame", category: "Event Equipment", brand: "Chattogram Event Supply", model: "16 x 12 ft modular", condition: "Good",
+    rentalPrice: 6000, rentalType: "daily", totalQuantity: 4, bufferDays: 1, deposit: 15000, deliveryFee: 3000, serviceOption: { kind: "setup", fee: 3000, feeType: "per_booking" }, cancellationPolicy: "strict", typicalQty: [1, 1],
+    description: "A modular 16 x 12 ft stage with carpet, steps and a frame for your backdrop. Used for holud stages, school programmes and corporate launches.",
+    terms: "Maximum 20 people on stage. Decoration on the frame is your responsibility; the crew removes it at pickup.",
+  },
+  {
+    key: "chafing-dish", owner: "bismillah", name: "Chafing dishes (stainless steel)", category: "Event Equipment", brand: "Sunnex", model: "9 litre rectangular", condition: "Good",
+    rentalPrice: 250, rentalType: "daily", totalQuantity: 60, bufferDays: 0, deposit: 3000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [6, 24],
+    description: "Stainless steel chafing dishes with lids and fuel holders, keeping biryani, rezala and roast warm on the buffet line.",
+    terms: "Return cleaned of food. Dents are charged at ৳600 per dish.",
+  },
+  {
+    key: "deg-cooking-pot", owner: "demo", name: "Deg cooking pots, 50 litre", category: "Event Equipment", brand: "Local make", model: "Aluminium deg with lid", condition: "Good",
+    rentalPrice: 400, rentalType: "daily", totalQuantity: 30, bufferDays: 1, deposit: 3000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [2, 10],
+    description: "Heavy aluminium degs for cooking biryani, tehari and khichuri for large gatherings. Each pot serves about 80 to 100 people.",
+    terms: "Return scrubbed. Pots blackened beyond normal use are charged a ৳300 cleaning fee.",
+  },
+  {
+    key: "pa-sound-system", owner: "soundwave", name: "PA sound system 2,000 W with operator", category: "Sound & Lighting", brand: "JBL", model: "EON715 pair + Yamaha MG10XU mixer", condition: "Like new",
+    rentalPrice: 6500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 15000, deliveryFee: 1500, serviceOption: { kind: "operator", fee: 2500, feeType: "per_day" }, cancellationPolicy: "moderate", typicalQty: [1, 2],
+    description: "A pair of powered speakers on stands, a 10-channel mixer, two wired microphones and all cables. Covers events of up to 400 guests. Add our operator to run it for the whole programme.",
+    terms: "Power from a stable line or generator only. Liquid damage is charged at repair cost from the deposit.",
+  },
+  {
+    key: "wireless-microphone", owner: "soundwave", name: "Wireless microphone set (2 handheld)", category: "Sound & Lighting", brand: "Shure", model: "BLX288/SM58", condition: "Good",
+    rentalPrice: 900, rentalType: "daily", totalQuantity: 10, bufferDays: 0, deposit: 8000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 3],
+    description: "Two handheld wireless microphones with a dual receiver, batteries included. Clear sound for speeches, nasheed and stage programmes.",
+    terms: "Batteries are included for one day; extra days are your responsibility. Lost microphones are charged at ৳12,000.",
+  },
+  {
+    key: "led-par-light", owner: "soundwave", name: "LED par lights (RGBW)", category: "Sound & Lighting", brand: "Chauvet", model: "SlimPAR 56", condition: "Good",
+    rentalPrice: 500, rentalType: "daily", totalQuantity: 40, bufferDays: 0, deposit: 6000, deliveryFee: 800, serviceOption: { kind: "setup", fee: 1500, feeType: "per_booking" }, cancellationPolicy: "flexible", typicalQty: [8, 24],
+    description: "Colour-changing LED par lights for stage wash and uplighting walls and trees. Controlled by DMX or set to slow colour fades.",
+    terms: "Rigging is done by our crew when setup is booked. Do not cover the vents.",
+  },
+  {
+    key: "moving-head-light", owner: "soundwave", name: "Moving head beam lights", category: "Sound & Lighting", brand: "Beam", model: "230 W 7R", condition: "Good",
+    rentalPrice: 1800, rentalType: "daily", totalQuantity: 8, bufferDays: 0, deposit: 12000, deliveryFee: 1000, serviceOption: { kind: "operator", fee: 2000, feeType: "per_day" }, cancellationPolicy: "moderate", typicalQty: [2, 6],
+    description: "Sharp beam moving heads for receptions, concerts and DJ nights, with a light desk and our operator on request.",
+    terms: "Operated only by our technician or an approved operator. Lamp damage from power surges is charged at cost.",
+  },
+  {
+    key: "fairy-lights", owner: "demo", name: "Warm fairy lights, 100 m", category: "Sound & Lighting", brand: "Local make", model: "Warm white LED string", condition: "Good",
+    rentalPrice: 600, rentalType: "daily", totalQuantity: 30, bufferDays: 0, deposit: 2000, deliveryFee: 800, serviceOption: { kind: "setup", fee: 1000, feeType: "per_booking" }, cancellationPolicy: "flexible", typicalQty: [4, 15],
+    description: "100-metre warm white LED strings for rooftops, gates and trees. The classic biye bari glow, with our crew to hang them if you like.",
+    terms: "Do not cut or join strings. Return untangled on the reels provided.",
+  },
+  {
+    key: "generator-20kva", owner: "powerup", name: "Silent diesel generator 20 kVA with operator", category: "Power & Generators", brand: "Cummins", model: "C22 D5 silent canopy", condition: "Good",
+    rentalPrice: 9500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 20000, deliveryFee: 2500, serviceOption: { kind: "operator", fee: 1500, feeType: "per_day" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A soundproof 20 kVA generator, enough for a full community centre or rooftop event with lights, fans and sound. Diesel for 8 hours included; our operator stays on site.",
+    terms: "Placed at least 10 metres from guests. Fuel beyond 8 hours is billed at the pump price.",
+  },
+  {
+    key: "generator-60kva", owner: "powerup", name: "Silent diesel generator 60 kVA with operator", category: "Power & Generators", brand: "Perkins", model: "1104A-44TG2 silent", condition: "Good",
+    rentalPrice: 19000, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 40000, deliveryFee: 4000, serviceOption: { kind: "operator", fee: 2000, feeType: "per_day" }, cancellationPolicy: "strict", typicalQty: [1, 1],
+    description: "Heavy-duty 60 kVA backup for large weddings, convention halls, concerts and film shoots. Runs air coolers, lighting rigs and sound together.",
+    terms: "Needs truck access. A site visit is recommended for loads above 40 kVA.",
+  },
+  {
+    key: "portable-generator-3kva", owner: "powerup", name: "Portable petrol generator 3 kVA", category: "Power & Generators", brand: "Honda", model: "EP3000", condition: "Good",
+    rentalPrice: 2200, rentalType: "daily", totalQuantity: 10, bufferDays: 0, deposit: 8000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "A compact petrol generator for small gatherings, shops and outdoor shoots during load-shedding. Runs lights, fans and a small sound system.",
+    terms: "Returned with the same fuel level. Never run indoors.",
+  },
+  {
+    key: "air-cooler", owner: "powerup", name: "Evaporative air coolers", category: "Power & Generators", brand: "Walton", model: "WAC-60L", condition: "Good",
+    rentalPrice: 1200, rentalType: "daily", totalQuantity: 24, bufferDays: 0, deposit: 3000, deliveryFee: 1000, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [2, 10],
+    description: "60-litre evaporative coolers that make summer weddings and community centres comfortable. Wheels and long cables included.",
+    terms: "Fill with clean water only and drain before return.",
+  },
+  {
+    key: "stand-fan", owner: "demo", name: "Stand fans, 18 inch", category: "Power & Generators", brand: "Walton", model: "WSF18", condition: "Good",
+    rentalPrice: 250, rentalType: "daily", totalQuantity: 60, bufferDays: 0, deposit: 2000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [6, 25],
+    description: "Pedestal fans for shamiana, mosque gatherings and home events. Three speeds and oscillation, with extension boards on request.",
+    terms: "Broken blades are charged at ৳300.",
+  },
+  {
+    key: "mirrorless-camera", owner: "lensrent", name: "Sony A7 IV mirrorless camera with 24-70 mm lens", category: "Photography Equipment", brand: "Sony", model: "ILCE-7M4 + FE 24-70 f/2.8 GM II", condition: "Like new",
+    rentalPrice: 3000, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 40000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "Full-frame body with a professional zoom lens, two batteries, charger and a 128 GB card. A favourite for wedding coverage and short films.",
+    terms: "NID required at handover. Sand and water damage is charged at repair cost. Sensor cleaning is free.",
+  },
+  {
+    key: "camera-drone", owner: "lensrent", name: "DJI Mini 4 Pro drone kit", category: "Photography Equipment", brand: "DJI", model: "Mini 4 Pro Fly More", condition: "Like new",
+    rentalPrice: 3500, rentalType: "daily", totalQuantity: 2, bufferDays: 1, deposit: 50000, deliveryFee: 300, serviceOption: { kind: "operator", fee: 4000, feeType: "per_day" }, cancellationPolicy: "strict", typicalQty: [1, 1],
+    description: "Lightweight drone with three batteries and an RC controller for aerial wedding shots and real estate videos. Book our licensed pilot if you have not flown before.",
+    terms: "Fly only where permitted and never over crowds. Crash damage is charged at repair cost.",
+  },
+  {
+    key: "studio-light-kit", owner: "lensrent", name: "Godox studio light kit (3 heads)", category: "Photography Equipment", brand: "Godox", model: "SK400II kit", condition: "Good",
+    rentalPrice: 1800, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 15000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "Three studio strobes with softboxes, stands and a wireless trigger for product shoots, portraits and catalogues.",
+    terms: "Modelling lamps are consumables. Broken flash tubes are charged at ৳3,500.",
+  },
+  {
+    key: "camera-gimbal", owner: "lensrent", name: "Camera gimbal stabiliser", category: "Photography Equipment", brand: "DJI", model: "RS 3 Pro", condition: "Good",
+    rentalPrice: 1200, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 20000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "Three-axis stabiliser for smooth walking shots at weddings and events. Supports full-frame cameras with zoom lenses.",
+    terms: "Balance the camera before powering on. Motor damage from overloading is charged at cost.",
+  },
+  {
+    key: "scaffolding-set", owner: "buildeasy", name: "Steel scaffolding set (frame system)", category: "Construction Equipment", brand: "Local make", model: "H-frame, 6 sets", condition: "Fair",
+    rentalPrice: 4000, rentalType: "weekly", totalQuantity: 12, bufferDays: 1, deposit: 10000, deliveryFee: 2500, serviceOption: { kind: "setup", fee: 3000, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [2, 6],
+    description: "H-frame steel scaffolding with braces and planks for painting, plastering and repairs up to three storeys. Priced per set per week.",
+    terms: "Erect on level ground with base plates. Missing clamps are charged at ৳250 each.",
+  },
+  {
+    key: "concrete-mixer", owner: "buildeasy", name: "Concrete mixer, 1 bag", category: "Construction Equipment", brand: "Altrad", model: "Belle 1-bag diesel", condition: "Good",
+    rentalPrice: 2500, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 15000, deliveryFee: 2000, serviceOption: { kind: "operator", fee: 1000, feeType: "per_day" }, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "One-bag diesel mixer for roof casting, floors and small building work. Our operator can run it for the day.",
+    terms: "Wash out the drum before return or pay a ৳1,000 cleaning fee.",
+  },
+  {
+    key: "rotary-hammer", owner: "buildeasy", name: "Rotary hammer drill (Bosch)", category: "Construction Equipment", brand: "Bosch", model: "GBH 2-28", condition: "Good",
+    rentalPrice: 700, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 8000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "SDS-plus rotary hammer with chisel function and a set of bits for drilling concrete and light demolition.",
+    terms: "Bits are consumables and charged if broken. Use the side handle at all times.",
+  },
+  {
+    key: "pickup-van", owner: "ctg", name: "Covered pickup van with driver", category: "Vehicles & Transportation", brand: "Tata", model: "Ace covered van", condition: "Good",
+    rentalPrice: 5000, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 5000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A covered pickup with a driver for moving event gear, furniture or stock within the city for a full day. Fuel for 100 km included.",
+    terms: "Tolls and parking are paid by the customer. Overtime beyond 10 hours is ৳500 per hour.",
+  },
+  {
+    key: "power-tiller", owner: "agrohire", name: "Power tiller (two-wheel tractor)", category: "Agriculture Equipment", brand: "Dongfeng", model: "DF-12L", condition: "Fair",
+    rentalPrice: 2500, rentalType: "daily", totalQuantity: 4, bufferDays: 1, deposit: 10000, deliveryFee: 1500, serviceOption: { kind: "operator", fee: 800, feeType: "per_day" }, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A 12 hp power tiller for land preparation before Boro and Aman seasons. Book with our operator, or self-operate with experience.",
+    terms: "Diesel is paid by the customer. Tines damaged by stones or rubble are charged at cost.",
+  },
+  {
+    key: "water-pump", owner: "agrohire", name: "Diesel irrigation water pump", category: "Agriculture Equipment", brand: "Kirloskar", model: "3 inch centrifugal", condition: "Good",
+    rentalPrice: 900, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "A 3-inch diesel pump for irrigation, pond draining and flood water removal, with suction and delivery hoses.",
+    terms: "Run with a clean intake strainer. Hoses cut or burnt are charged at cost.",
+    status: "pending",
+  },
+  {
+    key: "projector", owner: "ctg", name: "Full HD projector with 120 inch screen", category: "Electronics", brand: "Epson", model: "EB-FH52 + tripod screen", condition: "Like new",
+    rentalPrice: 2500, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 15000, deliveryFee: 600, serviceOption: { kind: "setup", fee: 800, feeType: "per_booking" }, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "A bright 4,000-lumen projector with a 120-inch tripod screen for seminars, wedding slideshows and match screenings.",
+    terms: "Use only in shaded areas. Lamp hours beyond 10 per day are billed at ৳100 per hour.",
+  },
+  {
+    key: "led-tv", owner: "demo", name: "55 inch 4K LED TV with stand", category: "Electronics", brand: "Samsung", model: "UA55CU7700 + floor stand", condition: "Like new",
+    rentalPrice: 3000, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 25000, deliveryFee: 800, serviceOption: { kind: "setup", fee: 500, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [1, 2],
+    description: "A 55-inch 4K TV on a floor stand for reception slideshows, live streams of the nikah, trade fair stalls and match nights.",
+    terms: "Screen cracks are charged at panel replacement cost. Keep away from rain.",
+    status: "pending",
+  },
+  {
+    key: "laptop", owner: "buildeasy", name: "Business laptop (Core i5, 16 GB)", category: "Electronics", brand: "Lenovo", model: "ThinkPad E14 Gen 5", condition: "Good",
+    rentalPrice: 3500, rentalType: "weekly", totalQuantity: 6, bufferDays: 1, deposit: 20000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 3],
+    description: "Business laptops with Windows 11 and Office for trainings, exam centres, temporary staff and event registration desks.",
+    terms: "Data is wiped after every rental. Do not install software that needs admin rights.",
+    status: "rejected",
+    rejectionReason: "Photos show a different model from the one listed. Please upload photos of the actual laptops.",
+  },
+];
