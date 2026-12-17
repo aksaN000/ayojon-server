@@ -43,6 +43,28 @@ const REVIEW_LINES: Record<string, string[]> = {
     "Drone kit was in great condition and the handover photos made the deposit return quick.",
     "Great gear, fair deposit, and the owner explained everything at pickup.",
   ],
+  "Decoration & Party": [
+    "The flower wall was the most photographed corner of the holud. Setup was done in an hour.",
+    "Letters looked exactly like the pictures and the crew collected everything the next morning.",
+    "Photo booth operator was friendly and the prints came out in seconds. Guests loved it.",
+  ],
+  "Catering & Kitchen": [
+    "Pots were clean and heavy enough for proper biryani. Saved us buying new ones.",
+    "Everything was counted at handover and the deposit came back the next day.",
+  ],
+  "Medical & Care": [
+    "Bed arrived the same day my father was discharged and the team set it up in his room.",
+    "The concentrator was spotless and the technician explained everything to my mother.",
+    "Much cheaper than buying for a few weeks of recovery. Pickup was on time.",
+  ],
+  "Camping & Outdoor": [
+    "Tent stayed dry through a night of rain at Sajek. Good quality for the price.",
+    "Everything was clean and packed neatly. Will rent again for Bandarban.",
+  ],
+  "Construction Equipment": [
+    "Machine started first time and the operator knew his job. Finished the casting by afternoon.",
+    "Fair hourly rate and no surprise charges at the end.",
+  ],
   default: [
     "Good condition and fair price. The handover was quick and well documented.",
     "Exactly as described. Would rent again.",
@@ -168,7 +190,20 @@ async function main() {
   const reviewDocs: ReviewDoc[] = [];
 
   const weightFor = (item: (typeof items)[number]) =>
-    ({ "Event Equipment": 5, "Sound & Lighting": 4, "Power & Generators": 4, "Photography Equipment": 3 } as Record<string, number>)[item.category] ?? 1;
+    (
+      {
+        "Event Equipment": 5,
+        "Sound & Lighting": 4,
+        "Power & Generators": 4,
+        "Photography Equipment": 3,
+        "Decoration & Party": 3,
+        "Catering & Kitchen": 3,
+        "Medical & Care": 2,
+        "Camping & Outdoor": 2,
+      } as Record<string, number>
+    )[item.category] ?? 1;
+  const lengthFor = (item: (typeof items)[number]) =>
+    item.rentalType === "hourly" ? 1 : item.rentalType === "weekly" ? between(7, 14) : item.rentalType === "monthly" ? between(30, 60) : between(1, 3);
   const weighted = bookable.flatMap((item) => Array.from({ length: weightFor(item) }, () => item));
 
   const makeBooking = (
@@ -187,7 +222,8 @@ async function main() {
 
     const delivery = item.deliveryFee > 0 && random() < 0.75;
     const withService = item.serviceOption.kind !== "none" && random() < 0.6;
-    const price = priceBooking(item, { start, end, quantity: qty, delivery, withService });
+    const hours = item.rentalType === "hourly" ? between(3, 8) : undefined;
+    const price = priceBooking(item, { start, end, quantity: qty, delivery, withService, hours });
     const createdAt = new Date(start.getTime() - between(3, 21) * DAY - between(0, 20) * 3600 * 1000);
     const _id = new ObjectId();
     const owner = item.owner;
@@ -254,11 +290,11 @@ async function main() {
   for (let monthBack = 11; monthBack >= 0; monthBack--) {
     const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - monthBack, 1));
     const daysInMonth = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0)).getUTCDate();
-    const target = Math.round(14 * SEASON[monthStart.getUTCMonth()]);
+    const target = Math.round(20 * SEASON[monthStart.getUTCMonth()]);
     for (let n = 0; n < target; n++) {
       const item = pick(weighted);
       const start = addDays(monthStart, between(0, daysInMonth - 1));
-      const days = item.rentalType === "weekly" ? between(7, 14) : between(1, 3);
+      const days = lengthFor(item);
       const end = addDays(start, days - 1);
       if (start > addDays(today, 30)) continue;
       let status: BookingDoc["status"];
@@ -271,10 +307,10 @@ async function main() {
     }
   }
 
-  for (let n = 0; n < 10; n++) {
+  for (let n = 0; n < 14; n++) {
     const item = pick(weighted);
     const start = addDays(today, between(1, 28));
-    makeBooking(item, pick(customers), start, item.rentalType === "weekly" ? 7 : between(1, 3), "confirmed");
+    makeBooking(item, pick(customers), start, lengthFor(item), "confirmed");
   }
 
   const byKey = (key: string) => items.find((item) => item.key === key)!;
