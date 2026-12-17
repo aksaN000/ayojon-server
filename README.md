@@ -86,7 +86,7 @@ Errors return `{ "message": "..." }` with a matching status code (400, 401, 403,
 
 Every listing has one rental type. Daily, weekly and monthly rentals cover a date range and are priced by the number of days, weeks or months it spans, rounded up. Hourly rentals (an excavator with operator, a paddy thresher, a photo booth) take a single date and a number of hours from 1 to 12, are priced per hour, and block the item for that day.
 
-Listings belong to one of twelve categories: Event Equipment, Decoration & Party, Catering & Kitchen, Sound & Lighting, Power & Generators, Photography Equipment, Electronics, Construction Equipment, Vehicles & Transportation, Agriculture Equipment, Medical & Care, and Camping & Outdoor.
+Listings belong to one of fifteen categories: Event Equipment, Decoration & Party, Catering & Kitchen, Sound & Lighting, Power & Generators, Photography Equipment, Electronics, Construction Equipment, Vehicles & Transportation, Agriculture Equipment, Medical & Care, Camping & Outdoor, Sports & Fitness, Venues & Spaces, and Tools & DIY. Venues such as football fields and community halls are rented by the day.
 
 ## Scheduled jobs
 
