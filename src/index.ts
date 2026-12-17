@@ -3,7 +3,10 @@ import cors from "cors";
 import express from "express";
 import { clientOrigins } from "./config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import adminRouter from "./routes/admin.js";
 import equipmentRouter from "./routes/equipment.js";
+import favoritesRouter from "./routes/favorites.js";
+import usersRouter from "./routes/users.js";
 
 const app = express();
 
@@ -15,6 +18,9 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/equipment", equipmentRouter);
+app.use("/users", usersRouter);
+app.use("/favorites", favoritesRouter);
+app.use("/admin", adminRouter);
 
 app.use(notFound);
 app.use(errorHandler);
