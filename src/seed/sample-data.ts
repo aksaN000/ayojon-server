@@ -93,9 +93,9 @@ async function findUser(email: string) {
 
 const PENDING_VERIFICATION: Record<string, string> = { buildeasy: "sample-trade-licence.svg", agrohire: "sample-nid.svg" };
 
-const SHOWCASE = ["stage-platform", "deg-cooking-pot", "generator-60kva", "pa-sound-system", "community-hall", "flower-stand"];
+const SHOWCASE = ["round-table", "flower-stand", "bbq-grill", "toolbox-kit", "ps5-console", "football-field"];
 const NEWEST = [
-  "round-table",
+  "popcorn-machine",
   "fog-machine",
   "telephoto-lens",
   "portable-generator-3kva",
@@ -229,7 +229,7 @@ export async function refreshSampleData(clientUrl: string) {
 
   const weightFor = (item: (typeof items)[number]) =>
     SHOWCASE.includes(item.key)
-      ? 16
+      ? 30
       : (
       {
         "Event Equipment": 5,

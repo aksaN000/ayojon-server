@@ -268,9 +268,9 @@ export const ITEMS: ItemSeed[] = [
     terms: "Lens is checked for scratches and fungus at return. Front element damage is charged at repair cost.",
   },
   {
-    key: "ps5-console", owner: "lensrent", name: "PlayStation 5 with two controllers", category: "Electronics", brand: "Sony", model: "PS5 Slim disc edition", condition: "Like new",
+    key: "ps5-console", owner: "lensrent", name: "PlayStation 5 with GTA VI and two controllers", category: "Electronics", brand: "Sony", model: "PS5 Slim disc edition", condition: "Like new",
     rentalPrice: 1000, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 15000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A PS5 with two DualSense controllers and FIFA, Tekken and Gran Turismo installed. Popular for Eid get-togethers, birthdays and office game nights.",
+    description: "A PS5 with two DualSense controllers and Grand Theft Auto VI ready to play, plus FIFA, Tekken and Gran Turismo. Popular for Eid get-togethers, birthdays and office game nights.",
     terms: "Do not sign out our account or buy content. Controller drift from drops is charged at ৳2,500.",
   },
   {
