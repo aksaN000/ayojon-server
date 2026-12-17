@@ -60,6 +60,8 @@ router.patch("/users/:id/role", async (req, res) => {
   const user = await otherUser(String(req.params.id), req.user!.id);
   const { users } = await collections();
   await users.updateOne({ _id: user._id }, { $set: { role, updatedAt: new Date() } });
+  const { equipment } = await collections();
+  await equipment.updateMany({ "owner.id": String(user._id) }, { $set: { "owner.suspended": role !== "owner" || Boolean(user.disabled) } });
   res.json({ message: `${user.name} is now ${role === "admin" ? "an admin" : `a ${role}`}` });
 });
 
@@ -68,6 +70,8 @@ router.patch("/users/:id/status", async (req, res) => {
   const user = await otherUser(String(req.params.id), req.user!.id);
   const { users } = await collections();
   await users.updateOne({ _id: user._id }, { $set: { disabled, updatedAt: new Date() } });
+  const { equipment } = await collections();
+  await equipment.updateMany({ "owner.id": String(user._id) }, { $set: { "owner.suspended": disabled || user.role !== "owner" } });
   res.json({ message: disabled ? `${user.name} has been suspended` : `${user.name} can use Ayojon again` });
 });
 

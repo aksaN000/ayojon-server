@@ -3,7 +3,7 @@ import { z } from "zod";
 import { collections, toObjectId } from "../db.js";
 import { verifyRenter, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
-import { availabilityStages } from "./equipment.js";
+import { availabilityStages, LIVE } from "./equipment.js";
 
 const router = Router();
 router.use(verifyToken, verifyRenter);
@@ -38,20 +38,20 @@ router.post("/", async (req, res) => {
   const { equipmentId } = z.object({ equipmentId: z.string() }).parse(req.body);
   const _id = toObjectId(equipmentId);
   const { equipment, favorites } = await collections();
-  if (!_id || !(await equipment.findOne({ _id, status: "approved" }))) throw new HttpError(404, "Equipment not found");
+  if (!_id || !(await equipment.findOne({ _id, ...LIVE }))) throw new HttpError(404, "Equipment not found");
   await favorites.updateOne(
     { userId: req.user!.id, equipmentId: _id },
     { $setOnInsert: { userId: req.user!.id, equipmentId: _id, createdAt: new Date() } },
     { upsert: true },
   );
-  res.status(201).json({ message: "Saved to your favourites" });
+  res.status(201).json({ message: "Saved to your favorites" });
 });
 
 router.delete("/:equipmentId", async (req, res) => {
   const _id = toObjectId(String(req.params.equipmentId));
   const { favorites } = await collections();
   if (_id) await favorites.deleteOne({ userId: req.user!.id, equipmentId: _id });
-  res.json({ message: "Removed from your favourites" });
+  res.json({ message: "Removed from your favorites" });
 });
 
 export default router;

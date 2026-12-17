@@ -37,7 +37,6 @@ export const BOOKING_STATUSES = [
   "pending_payment",
   "confirmed",
   "handed_over",
-  "returned",
   "completed",
   "cancelled",
   "expired",
@@ -56,7 +55,7 @@ export type UserInfo = {
 
 export type AuthUser = UserInfo & { role: Role };
 
-export type OwnerInfo = UserInfo & { verified: boolean; phone?: string | null };
+export type OwnerInfo = UserInfo & { verified: boolean; phone?: string | null; suspended?: boolean };
 
 export type ServiceOption = {
   kind: (typeof SERVICE_KINDS)[number];

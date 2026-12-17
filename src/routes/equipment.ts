@@ -13,6 +13,7 @@ import { equipmentSchema, equipmentUpdateSchema, escapeRegex, listQuerySchema, q
 const router = Router();
 
 export const PUBLIC_EQUIPMENT = { lockVersion: 0, "owner.email": 0 } as const;
+export const LIVE = { status: "approved", "owner.suspended": { $ne: true } } as const;
 
 const SORTS: Record<string, Document> = {
   newest: { createdAt: -1, _id: -1 },
@@ -63,7 +64,7 @@ export function availabilityStages(now = new Date()): Document[] {
 
 router.get("/", async (req, res) => {
   const query = listQuerySchema.parse(req.query);
-  const match: Filter<EquipmentDoc> = { status: "approved" };
+  const match: Filter<EquipmentDoc> = { ...LIVE };
   if (query.category) match.category = query.category;
   if (query.district) match["location.district"] = query.district;
   if (query.rentalType) match.rentalType = query.rentalType;
@@ -108,7 +109,7 @@ router.get("/featured", async (_req, res) => {
   const { equipment } = await collections();
   const items = await equipment
     .aggregate([
-      { $match: { status: "approved" } },
+      { $match: LIVE },
       { $sort: { bookingCount: -1, ratingAvg: -1, createdAt: -1 } },
       { $limit: 6 },
       ...availabilityStages(),
@@ -120,7 +121,7 @@ router.get("/featured", async (_req, res) => {
 router.get("/recent", async (_req, res) => {
   const { equipment } = await collections();
   const items = await equipment
-    .aggregate([{ $match: { status: "approved" } }, { $sort: { createdAt: -1 } }, { $limit: 4 }, ...availabilityStages()])
+    .aggregate([{ $match: LIVE }, { $sort: { createdAt: -1 } }, { $limit: 4 }, ...availabilityStages()])
     .toArray();
   res.json(items);
 });
@@ -129,7 +130,7 @@ router.get("/categories", async (_req, res) => {
   const { equipment } = await collections();
   const rows = await equipment
     .aggregate<{ _id: string; count: number; minPrice: number; image: string }>([
-      { $match: { status: "approved" } },
+      { $match: LIVE },
       { $sort: { bookingCount: -1 } },
       { $group: { _id: "$category", count: { $sum: 1 }, minPrice: { $min: "$rentalPrice" }, image: { $first: "$image" } } },
     ])
@@ -153,7 +154,7 @@ router.get("/categories", async (_req, res) => {
 router.get("/stats", async (_req, res) => {
   const { equipment, bookings, users } = await collections();
   const [listings, owners, completed] = await Promise.all([
-    equipment.countDocuments({ status: "approved" }),
+    equipment.countDocuments(LIVE),
     users.countDocuments({ role: "owner", "ownerVerification.status": "verified" }),
     bookings.countDocuments({ status: "completed" }),
   ]);
@@ -164,7 +165,7 @@ router.get("/owners", async (_req, res) => {
   const { equipment } = await collections();
   const owners = await equipment
     .aggregate([
-      { $match: { status: "approved" } },
+      { $match: LIVE },
       {
         $group: {
           _id: "$owner.id",
@@ -206,7 +207,8 @@ async function loadVisible(id: string, user: NonNullable<Express.Request["user"]
   const item = _id ? await equipment.findOne({ _id }, { projection: { lockVersion: 0 } }) : null;
   if (!item) throw new HttpError(404, "Equipment not found");
   const isOwner = item.owner.id === user.id;
-  if (item.status !== "approved" && !isOwner && user.role !== "admin") throw new HttpError(404, "Equipment not found");
+  const live = item.status === "approved" && !item.owner.suspended;
+  if (!live && !isOwner && user.role !== "admin") throw new HttpError(404, "Equipment not found");
   return { item, isOwner };
 }
 
@@ -327,12 +329,30 @@ router.patch("/:id", verifyToken, verifyOwnerOrAdmin, async (req, res) => {
   if (data.category) data.category = await canonicalCategory(data.category);
   const changes: Partial<EquipmentDoc> = { ...data, updatedAt: new Date() };
   if (data.serviceOption?.kind === "none") changes.serviceOption = { kind: "none", fee: 0, feeType: "per_booking" };
-  if (item.status === "rejected" && req.user!.role !== "admin") {
+
+  if (data.totalQuantity !== undefined && data.totalQuantity < item.totalQuantity) {
+    const today = todayInDhaka();
+    const booked = await bookedByDay(item._id, today, addDays(today, 365));
+    const [peakDay, peak] = [...booked.entries()].reduce((best, entry) => (entry[1] > best[1] ? entry : best), ["", 0]);
+    if (peak > data.totalQuantity) {
+      throw new HttpError(409, `${peak} units are already booked on ${peakDay}, so the stock cannot go below ${peak}`);
+    }
+  }
+
+  const isAdmin = req.user!.role === "admin";
+  const reviewFields = ["name", "description", "image", "category", "brand", "model"] as const;
+  const contentChanged = reviewFields.some((field) => data[field] !== undefined && data[field] !== item[field]);
+  let message = "Equipment updated";
+  if (!isAdmin && item.status === "rejected") {
     changes.status = "pending";
     changes.rejectionReason = null;
+    message = "Equipment updated and sent back for review";
+  } else if (!isAdmin && item.status === "approved" && contentChanged) {
+    changes.status = "pending";
+    message = "Saved. The name, description, photo or category changed, so the listing is back with our team for a quick review";
   }
   await equipment.updateOne({ _id: item._id }, { $set: changes });
-  res.json({ ...(await equipment.findOne({ _id: item._id }, { projection: { lockVersion: 0 } })), message: "Equipment updated" });
+  res.json({ ...(await equipment.findOne({ _id: item._id }, { projection: { lockVersion: 0 } })), message });
 });
 
 router.delete("/:id", verifyToken, verifyOwnerOrAdmin, async (req, res) => {

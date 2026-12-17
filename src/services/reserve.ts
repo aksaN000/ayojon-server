@@ -7,6 +7,7 @@ import { newCode } from "./codes.js";
 import { priceBooking, rentalWindow } from "./pricing.js";
 
 export const HOLD_MINUTES = 30;
+export const MAX_OPEN_HOLDS = 3;
 
 export type ReserveInput = {
   equipmentId: ObjectId;
@@ -30,7 +31,7 @@ export async function reserve(input: ReserveInput) {
     await session.withTransaction(async () => {
       const { equipment, bookings } = await collections();
       const item = await equipment.findOneAndUpdate(
-        { _id: input.equipmentId, status: "approved" },
+        { _id: input.equipmentId, status: "approved", "owner.suspended": { $ne: true } },
         { $inc: { lockVersion: 1 } },
         { session, returnDocument: "after" },
       );
@@ -38,6 +39,14 @@ export async function reserve(input: ReserveInput) {
       if (item.owner.id === input.customer.id) throw new HttpError(400, "You cannot book your own equipment");
       if (input.quantity > item.totalQuantity) {
         throw new HttpError(400, `Only ${item.totalQuantity} of this item exist in total`);
+      }
+
+      const openHolds = await bookings.countDocuments(
+        { "customer.id": input.customer.id, status: "pending_payment", holdExpiresAt: { $gt: new Date() } },
+        { session },
+      );
+      if (openHolds >= MAX_OPEN_HOLDS) {
+        throw new HttpError(429, `You already have ${MAX_OPEN_HOLDS} unpaid checkouts open. Finish one or wait ${HOLD_MINUTES} minutes for them to expire.`);
       }
 
       const { start, end, hours } = rentalWindow(item.rentalType, input.start, input.end, input.hours);
