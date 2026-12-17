@@ -16,6 +16,9 @@ export const CATEGORIES = [
   "Agriculture Equipment",
   "Medical & Care",
   "Camping & Outdoor",
+  "Sports & Fitness",
+  "Venues & Spaces",
+  "Tools & DIY",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
