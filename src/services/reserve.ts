@@ -3,6 +3,7 @@ import { collections, getClient } from "../db.js";
 import { HttpError } from "../middleware/errors.js";
 import type { BookingDoc, UserInfo } from "../types.js";
 import { availableForRange } from "./availability.js";
+import { newCode } from "./codes.js";
 import { priceBooking, rentalWindow } from "./pricing.js";
 
 export const HOLD_MINUTES = 30;
@@ -71,6 +72,8 @@ export async function reserve(input: ReserveInput) {
         stripeSessionId: null,
         handover: null,
         returned: null,
+        pickupCode: newCode(),
+        returnCode: newCode(),
         reviewed: false,
         createdAt: now,
         updatedAt: now,

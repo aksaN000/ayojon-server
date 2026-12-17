@@ -4,6 +4,7 @@ import { z } from "zod";
 import { collections, toObjectId, type UserDoc } from "../db.js";
 import { verifyAdmin, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
+import { bookingFor } from "../services/codes.js";
 import { BOOKING_STATUSES, type BookingDoc, type EquipmentDoc, ROLES } from "../types.js";
 import { adminListQuerySchema, escapeRegex, roleSchema, statusSchema } from "../validation.js";
 import { availabilityStages } from "./equipment.js";
@@ -147,7 +148,7 @@ router.get("/rentals", async (req, res) => {
     bookings.find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
     bookings.countDocuments(filter),
   ]);
-  res.json({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+  res.json({ items: items.map((b) => bookingFor(b, "admin")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
 });
 
 export default router;

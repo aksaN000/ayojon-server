@@ -129,6 +129,11 @@ export type BookingDoc = {
   stripeSessionId: string | null;
   handover: ConditionCheck | null;
   returned: (ConditionCheck & { damageClaim: number; claimReason: string }) | null;
+  pickupCode: string;
+  returnCode: string;
+  codeAttempts?: number;
+  codeLockedUntil?: Date | null;
+  sampleRenter?: boolean;
   reviewed: boolean;
   createdAt: Date;
   updatedAt: Date;

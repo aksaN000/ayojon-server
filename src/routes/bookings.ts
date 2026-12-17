@@ -5,6 +5,7 @@ import { clientUrl } from "../config.js";
 import { collections, toObjectId } from "../db.js";
 import { verifyOwner, verifyRenter, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
+import { bookingFor, checkCode } from "../services/codes.js";
 import { cancellationRefund, startInstant } from "../services/cancellation.js";
 import { confirmPaidSession, refundBooking } from "../services/payments.js";
 import { HOLD_MINUTES, reserve } from "../services/reserve.js";
@@ -115,10 +116,10 @@ router.get("/mine", verifyToken, verifyRenter, async (req, res) => {
   const filter: Filter<BookingDoc> = { "customer.id": req.user!.id, status: query.status ?? { $nin: ["pending_payment", "expired"] } };
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.aggregate(actionFirst(filter, query.page, query.limit)).toArray(),
+    bookings.aggregate<BookingDoc>(actionFirst(filter, query.page, query.limit)).toArray(),
     bookings.countDocuments(filter),
   ]);
-  res.json({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+  res.json({ items: items.map((b) => bookingFor(b, "customer")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
 });
 
 router.get("/owner", verifyToken, verifyOwner, async (req, res) => {
@@ -126,10 +127,10 @@ router.get("/owner", verifyToken, verifyOwner, async (req, res) => {
   const filter: Filter<BookingDoc> = { "owner.id": req.user!.id, status: query.status ?? { $nin: ["pending_payment", "expired"] } };
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.aggregate(actionFirst(filter, query.page, query.limit)).toArray(),
+    bookings.aggregate<BookingDoc>(actionFirst(filter, query.page, query.limit)).toArray(),
     bookings.countDocuments(filter),
   ]);
-  res.json({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+  res.json({ items: items.map((b) => bookingFor(b, "owner")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
 });
 
 async function loadBooking(id: string, user: NonNullable<Express.Request["user"]>) {
@@ -143,15 +144,18 @@ async function loadBooking(id: string, user: NonNullable<Express.Request["user"]
 }
 
 router.get("/:id", verifyToken, async (req, res) => {
-  const { booking } = await loadBooking(String(req.params.id), req.user!);
-  res.json(booking);
+  const { booking, role } = await loadBooking(String(req.params.id), req.user!);
+  res.json(bookingFor(booking, role as "customer" | "owner" | "admin"));
 });
+
+const codeField = z.string({ message: "Enter the renter's 6-digit code" }).trim().regex(/^\d{6}$/, "Enter the renter's 6-digit code");
 
 router.patch("/:id/handover", verifyToken, verifyOwner, async (req, res) => {
   const { booking, role } = await loadBooking(String(req.params.id), req.user!);
   if (role !== "owner") throw new HttpError(403, "Only the owner can hand over this equipment");
   if (booking.status !== "confirmed") throw new HttpError(409, "Only confirmed rentals can be handed over");
-  const { photos, note } = photosSchema.parse(req.body);
+  const { photos, note, code } = photosSchema.extend({ code: codeField }).parse(req.body);
+  await checkCode(booking, "pickup", code);
   const { bookings } = await collections();
   const now = new Date();
   await bookings.updateOne({ _id: booking._id }, { $set: { status: "handed_over", handover: { photos, note, at: now }, updatedAt: now } });
@@ -162,14 +166,16 @@ router.patch("/:id/return", verifyToken, verifyOwner, async (req, res) => {
   const { booking, role } = await loadBooking(String(req.params.id), req.user!);
   if (role !== "owner") throw new HttpError(403, "Only the owner can record the return");
   if (booking.status !== "handed_over") throw new HttpError(409, "Only equipment that was handed over can be returned");
-  const { photos, note, damageClaim, claimReason } = photosSchema
+  const { photos, note, damageClaim, claimReason, code } = photosSchema
     .extend({
+      code: codeField,
       damageClaim: z.coerce.number().int().min(0, "Claim cannot be negative").default(0),
       claimReason: z.string().trim().max(300).default(""),
     })
     .refine((d) => d.damageClaim === 0 || d.claimReason.length >= 5, { message: "Please explain the damage claim", path: ["claimReason"] })
     .parse(req.body);
   if (damageClaim > booking.price.deposit) throw new HttpError(400, `The claim cannot be more than the ৳${booking.price.deposit} deposit`);
+  await checkCode(booking, "return", code);
 
   const refund = booking.price.deposit - damageClaim;
   const result = refund > 0 ? await refundBooking(booking, refund, damageClaim ? "deposit_partly_returned" : "deposit_returned") : { refunded: 0, status: booking.paymentStatus };
