@@ -59,6 +59,7 @@ export const equipmentUpdateSchema = z.object(equipmentFields).partial();
 export const listQuerySchema = z.object({
   search: z.string().trim().max(100).optional().catch(undefined),
   category: z.enum(CATEGORIES).optional().catch(undefined),
+  district: z.enum(DISTRICT_NAMES as [string, ...string[]]).optional().catch(undefined),
   rentalType: z.enum(RENTAL_TYPES).optional().catch(undefined),
   minPrice: z.coerce.number().min(0).optional().catch(undefined),
   maxPrice: z.coerce.number().min(0).optional().catch(undefined),

@@ -64,6 +64,7 @@ router.get("/", async (req, res) => {
   const query = listQuerySchema.parse(req.query);
   const match: Filter<EquipmentDoc> = { status: "approved" };
   if (query.category) match.category = query.category;
+  if (query.district) match["location.district"] = query.district;
   if (query.rentalType) match.rentalType = query.rentalType;
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     match.rentalPrice = {

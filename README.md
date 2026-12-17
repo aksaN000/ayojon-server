@@ -41,7 +41,7 @@ Middlewares in `src/middleware/auth.ts`:
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/equipment` | public | Approved equipment with `search`, `category`, `rentalType`, `minPrice`, `maxPrice`, `availability`, `sort`, `page`, `limit` |
+| GET | `/equipment` | public | Approved equipment with `search`, `category`, `district`, `rentalType`, `minPrice`, `maxPrice`, `availability`, `sort`, `page`, `limit` |
 | GET | `/equipment/featured` | public | 6 approved items, using `.limit(6)` |
 | GET | `/equipment/recent` | public | Recently added equipment |
 | GET | `/equipment/categories` | public | Listings and lowest price per category |
