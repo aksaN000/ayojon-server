@@ -5,7 +5,7 @@ import { verifyOwner, verifyOwnerOrAdmin, verifyToken } from "../middleware/auth
 import { HttpError } from "../middleware/errors.js";
 import { availableForRange, bookedByDay } from "../services/availability.js";
 import { addDays, DAY, dayKey, parseDay, todayInDhaka } from "../services/dates.js";
-import { priceBooking } from "../services/pricing.js";
+import { priceBooking, rentalWindow } from "../services/pricing.js";
 import { CATEGORIES, type EquipmentDoc } from "../types.js";
 import { equipmentSchema, equipmentUpdateSchema, escapeRegex, listQuerySchema, quoteQuerySchema } from "../validation.js";
 
@@ -233,9 +233,18 @@ router.get("/:id/calendar", verifyToken, async (req, res) => {
 
 router.get("/:id/quote", verifyToken, async (req, res) => {
   const { item } = await loadVisible(String(req.params.id), req.user!);
-  const query = quoteQuerySchema.parse(req.query);
+  const parsed = quoteQuerySchema.parse(req.query);
+  const slot = rentalWindow(item.rentalType, parsed.startDate, parsed.endDate, parsed.hours);
+  const query = { ...parsed, startDate: slot.start, endDate: slot.end };
   const { available } = await availableForRange(item, query.startDate, query.endDate);
-  const price = priceBooking(item, { start: query.startDate, end: query.endDate, quantity: query.quantity, delivery: query.delivery, withService: query.withService });
+  const price = priceBooking(item, {
+    start: query.startDate,
+    end: query.endDate,
+    quantity: query.quantity,
+    hours: slot.hours,
+    delivery: query.delivery,
+    withService: query.withService,
+  });
 
   let suggestions: { startDate: string; endDate: string }[] = [];
   if (available < query.quantity && query.quantity <= item.totalQuantity) {

@@ -3,7 +3,7 @@ import { collections, getClient } from "../db.js";
 import { HttpError } from "../middleware/errors.js";
 import type { BookingDoc, UserInfo } from "../types.js";
 import { availableForRange } from "./availability.js";
-import { priceBooking } from "./pricing.js";
+import { priceBooking, rentalWindow } from "./pricing.js";
 
 export const HOLD_MINUTES = 30;
 
@@ -13,6 +13,7 @@ export type ReserveInput = {
   start: Date;
   end: Date;
   quantity: number;
+  hours?: number;
   contactNumber: string;
   deliveryAddress: string;
   delivery: boolean;
@@ -38,7 +39,8 @@ export async function reserve(input: ReserveInput) {
         throw new HttpError(400, `Only ${item.totalQuantity} of this item exist in total`);
       }
 
-      const { available, blockedUntil } = await availableForRange(item, input.start, input.end, session);
+      const { start, end, hours } = rentalWindow(item.rentalType, input.start, input.end, input.hours);
+      const { available, blockedUntil } = await availableForRange(item, start, end, session);
       if (available < input.quantity) {
         throw new HttpError(
           409,
@@ -53,8 +55,8 @@ export async function reserve(input: ReserveInput) {
         equipment: { id: item._id, name: item.name, image: item.image, category: item.category, rentalType: item.rentalType },
         customer: input.customer,
         owner: { id: item.owner.id, name: item.owner.name, email: item.owner.email, image: item.owner.image ?? null },
-        startDate: input.start,
-        endDate: input.end,
+        startDate: start,
+        endDate: end,
         blockedUntil,
         quantity: input.quantity,
         contactNumber: input.contactNumber,
@@ -62,7 +64,7 @@ export async function reserve(input: ReserveInput) {
         delivery: input.delivery,
         withService: input.withService,
         notes: input.notes,
-        price: priceBooking(item, input),
+        price: priceBooking(item, { ...input, start, end, hours }),
         status: "pending_payment",
         paymentStatus: "unpaid",
         holdExpiresAt: new Date(now.getTime() + HOLD_MINUTES * 60 * 1000),

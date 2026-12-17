@@ -33,6 +33,7 @@ router.post("/checkout", verifyToken, verifyRenter, async (req, res) => {
     start: data.startDate,
     end: data.endDate,
     quantity: data.quantity,
+    hours: data.hours,
     contactNumber: data.contactNumber,
     deliveryAddress: data.deliveryAddress,
     delivery: data.delivery,
@@ -46,7 +47,7 @@ router.post("/checkout", verifyToken, verifyRenter, async (req, res) => {
     quantity: 1,
     price_data: { currency: "bdt", unit_amount: toPoisha(taka), product_data: { name, ...(description ? { description } : {}) } },
   });
-  const unitLabel = { daily: "day", weekly: "week", monthly: "month" }[equipment.rentalType];
+  const unitLabel = { hourly: "hour", daily: "day", weekly: "week", monthly: "month" }[equipment.rentalType];
 
   try {
     const session = await stripe().checkout.sessions.create({
