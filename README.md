@@ -28,6 +28,8 @@ Middlewares in `src/middleware/auth.ts`:
 | `verifyOwner` | Equipment owners |
 | `verifyAdmin` | Admins |
 
+The step-by-step workflow for each role, including listing approval and owner verification, is described in the [client README](https://github.com/aksaN000/ayojon-client#how-each-role-works).
+
 ## How booking works
 
 1. `GET /equipment/:id/quote` returns how many units are free for a date range and the price breakdown: rental (units of the rental type times price times quantity), setup or operator, delivery and the refundable deposit. If not enough are free, it suggests the nearest dates that work.
