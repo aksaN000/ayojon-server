@@ -76,6 +76,7 @@ Middlewares in `src/middleware/auth.ts`:
 | GET | `/analytics/owner` | owner | Listed equipment, completed rentals, earnings, monthly earnings, utilisation |
 | POST | `/uploads/image` | rate limited | Upload an image to imgbb without exposing the API key |
 | GET | `/cron/booking-status` | cron secret | Expire holds and close finished rentals |
+| GET | `/cron/daily` | cron secret | Rebuild the sample data around today, then update booking statuses |
 
 Errors return `{ "message": "..." }` with a matching status code (400, 401, 403, 404, 409).
 
@@ -85,9 +86,11 @@ Every listing has one rental type. Daily, weekly and monthly rentals cover a dat
 
 Listings belong to one of twelve categories: Event Equipment, Decoration & Party, Catering & Kitchen, Sound & Lighting, Power & Generators, Photography Equipment, Electronics, Construction Equipment, Vehicles & Transportation, Agriculture Equipment, Medical & Care, and Camping & Outdoor.
 
-## Scheduled job
+## Scheduled jobs
 
-`updateBookingStatuses` expires abandoned payment holds and closes rentals whose end date passed more than three days ago without a recorded return, refunding the customer's deposit in full. It runs every 15 minutes with node-cron when the server runs as a long-lived process, and daily through Vercel Cron (`vercel.json`) in production.
+`updateBookingStatuses` expires abandoned payment holds and closes rentals whose end date passed more than three days ago without a recorded return, refunding the customer's deposit in full. It runs every 15 minutes with node-cron when the server runs as a long-lived process.
+
+In production, Vercel Cron (`vercel.json`) calls `/cron/daily` every night at 2 am Dhaka time. It rebuilds the sample data relative to today, so the demo always has upcoming rentals, rentals out now and a current year of history, and then runs `updateBookingStatuses`. Sample listings and users keep the same IDs on every refresh, so links and favourites stay valid. Accounts and listings created by real users are kept; bookings and favourites on sample listings are cleared with the rest of the sample data. The same refresh runs locally with `npm run seed`.
 
 ## npm packages
 
