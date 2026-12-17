@@ -18,9 +18,14 @@ router.get("/booking-status", async (req, res) => {
 
 router.get("/daily", async (req, res) => {
   requireCronSecret(req);
-  const sampleData = await refreshSampleData(clientUrl());
   const statuses = await updateBookingStatuses();
-  res.json({ sampleData, statuses });
+  let sampleData: string;
+  try {
+    sampleData = await refreshSampleData(clientUrl());
+  } catch (error) {
+    sampleData = `Sample data was not refreshed: ${(error as Error).message}`;
+  }
+  res.json({ statuses, sampleData });
 });
 
 export default router;

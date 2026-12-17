@@ -20,26 +20,38 @@ export async function updateBookingStatuses(now = new Date()) {
     .toArray();
 
   let closed = 0;
+  let noShows = 0;
+  let refundFailures = 0;
   for (const booking of stale as (BookingDoc & { _id: ObjectId })[]) {
+    const neverHandedOver = booking.status === "confirmed";
     const claimed = await bookings.updateOne(
       { _id: booking._id, status: booking.status },
-      { $set: { status: "completed", updatedAt: now } },
+      { $set: { status: neverHandedOver ? "cancelled" : "completed", updatedAt: now } },
     );
     if (!claimed.modifiedCount) continue;
-    const result = booking.price.deposit > 0
-      ? await refundBooking(booking, booking.price.deposit, "auto_closed").catch(() => null)
-      : null;
+    const amount = neverHandedOver ? booking.price.total : booking.price.deposit;
+    const result =
+      amount > 0
+        ? await refundBooking(booking, amount, neverHandedOver ? "owner_no_show" : "auto_closed").catch((error: Error) => {
+            refundFailures++;
+            console.error(`Refund failed for booking ${String(booking._id)}: ${error.message}`);
+            return null;
+          })
+        : null;
     await bookings.updateOne(
       { _id: booking._id },
       {
         $set: {
-          returned: { photos: [], note: "Closed automatically after the rental ended", at: now, damageClaim: 0, claimReason: "" },
+          ...(neverHandedOver
+            ? {}
+            : { returned: { photos: [], note: "Closed automatically after the rental ended", at: now, damageClaim: 0, claimReason: "" } }),
           ...(result ? { paymentStatus: result.status } : {}),
         },
       },
     );
-    closed++;
+    if (neverHandedOver) noShows++;
+    else closed++;
   }
 
-  return { expiredHolds: expired.modifiedCount, autoClosed: closed };
+  return { expiredHolds: expired.modifiedCount, autoClosed: closed, ownerNoShows: noShows, refundFailures };
 }
