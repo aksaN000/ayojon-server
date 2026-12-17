@@ -98,7 +98,12 @@ router.get("/owner", verifyOwner, async (req, res) => {
     equipment.aggregate<{ _id: string; count: number }>([{ $match: { "owner.id": ownerId } }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
     bookings.aggregate<{ _id: string; count: number }>([{ $match: { "owner.id": ownerId } }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
     payments.aggregate<{ gross: number; refunded: number }>([{ $match: { ownerId } }, { $group: { _id: null, gross: { $sum: "$amount" }, refunded: { $sum: "$refunded" } } }]).toArray(),
-    bookings.aggregate<{ held: number }>([{ $match: { "owner.id": ownerId, status: { $in: ACTIVE } } }, { $group: { _id: null, held: { $sum: "$price.deposit" } } }]).toArray(),
+    bookings
+      .aggregate<{ held: number }>([
+        { $match: { "owner.id": ownerId, $or: [{ status: { $in: ACTIVE } }, { "claim.status": { $in: ["pending", "disputed"] } }] } },
+        { $group: { _id: null, held: { $sum: { $cond: [{ $in: ["$status", ACTIVE] }, "$price.deposit", "$claim.amount"] } } } },
+      ])
+      .toArray(),
     payments
       .aggregate<{ _id: string; earnings: number; rentals: number }>([
         { $match: { ownerId, createdAt: { $gte: since } } },
