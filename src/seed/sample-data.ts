@@ -93,7 +93,7 @@ async function findUser(email: string) {
 
 const PENDING_VERIFICATION: Record<string, string> = { buildeasy: "sample-trade-licence.svg", agrohire: "sample-nid.svg" };
 
-const SHOWCASE = ["round-table", "flower-stand", "moving-head-light", "toolbox-kit", "ps5-console", "football-field"];
+const SHOWCASE = ["round-table", "flower-stand", "moving-head-light", "toolbox-kit", "trekking-backpack", "football-field"];
 const NEWEST = [
   "popcorn-machine",
   "fog-machine",
@@ -392,7 +392,7 @@ export async function refreshSampleData(clientUrl: string) {
   }
 
   const byKey = (key: string) => items.find((item) => item.key === key)!;
-  makeBooking(byKey("pa-sound-system"), nusrat, addDays(today, -40), 1, "completed", { qty: 1, reviewed: true });
+  makeBooking(byKey("wireless-microphone"), nusrat, addDays(today, -40), 1, "completed", { qty: 1, reviewed: true });
   makeBooking(byKey("plastic-chair"), nusrat, addDays(today, -12), 2, "completed", { qty: 150 });
   makeBooking(byKey("fairy-lights"), nusrat, addDays(today, 2), 2, "confirmed", { qty: 6 });
   const pendingClaim = makeBooking(byKey("deg-cooking-pot"), nusrat, addDays(today, -3), 2, "completed", {
