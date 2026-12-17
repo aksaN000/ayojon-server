@@ -135,6 +135,16 @@ router.get("/categories", async (_req, res) => {
   res.json(CATEGORIES.map((name) => ({ name, count: byName.get(name)?.count ?? 0, minPrice: byName.get(name)?.minPrice ?? null })));
 });
 
+router.get("/stats", async (_req, res) => {
+  const { equipment, bookings, users } = await collections();
+  const [listings, owners, completed] = await Promise.all([
+    equipment.countDocuments({ status: "approved" }),
+    users.countDocuments({ role: "owner", "ownerVerification.status": "verified" }),
+    bookings.countDocuments({ status: "completed" }),
+  ]);
+  res.json({ listings, owners, rentals: completed });
+});
+
 router.get("/owners", async (_req, res) => {
   const { equipment } = await collections();
   const owners = await equipment
