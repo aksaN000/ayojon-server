@@ -15,6 +15,8 @@ export const OWNERS: OwnerSeed[] = [
   { key: "careathome", name: "CareAtHome Medical Rentals", area: "Panthapath", district: "Dhaka", verified: true, phone: "01711000109" },
   { key: "trailtent", name: "Trail and Tent BD", area: "Zindabazar", district: "Sylhet", verified: true, phone: "01711000110" },
   { key: "earthworks", name: "Rahman Earthworks", area: "Fatullah", district: "Narayanganj", verified: true, phone: "01711000111" },
+  { key: "khelaghor", name: "Khelaghor Sports Rental", area: "Mirpur 2", district: "Dhaka", verified: true, phone: "01711000112" },
+  { key: "shapla", name: "Shapla Halls and Rooftops", area: "Mohammadpur", district: "Dhaka", verified: true, phone: "01711000113" },
 ];
 
 type ItemSeed = Pick<
@@ -367,5 +369,89 @@ export const ITEMS: ItemSeed[] = [
     rentalPrice: 1500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 20000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
     description: "A standalone VR headset with Beat Saber and a roller coaster pack installed, for birthday parties, office fun days and product launches.",
     terms: "Lens scratches are charged at repair cost. Clean the face cushion after each user with the wipes provided.",
+  },
+  {
+    key: "bbq-grill", owner: "demo", name: "Charcoal BBQ grill with tools", category: "Catering & Kitchen", brand: "Local make", model: "3 ft steel drum grill", condition: "Good",
+    rentalPrice: 800, rentalType: "daily", totalQuantity: 6, bufferDays: 1, deposit: 3000, deliveryFee: 600, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "A three-foot charcoal grill with skewers, tongs and a wire brush for rooftop BBQ nights, winter picnics and Eid get-togethers.",
+    terms: "Charcoal is not included. Return scraped clean or pay a ৳300 cleaning fee.",
+  },
+  {
+    key: "popcorn-machine", owner: "phoolkoli", name: "Popcorn machine with cart", category: "Decoration & Party", brand: "Local make", model: "8 oz kettle on wheeled cart", condition: "Good",
+    rentalPrice: 1500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A kettle popcorn machine on a cart with 100 paper bags, a favourite at birthdays, school fairs and office fun days.",
+    terms: "Corn and oil are not included. Unplug and let it cool before moving the cart.",
+  },
+  {
+    key: "bouncy-castle", owner: "phoolkoli", name: "Bouncy castle with blower", category: "Decoration & Party", brand: "Local make", model: "12 x 12 ft inflatable", condition: "Good",
+    rentalPrice: 4000, rentalType: "daily", totalQuantity: 2, bufferDays: 1, deposit: 8000, deliveryFee: 1500, serviceOption: { kind: "setup", fee: 1000, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A colourful bouncy castle for up to six children at a time, with an electric blower and ground sheet. Our crew can set it up and anchor it for you.",
+    terms: "Children must be supervised by an adult at all times. No shoes, food or sharp objects inside.",
+  },
+  {
+    key: "cricket-kit", owner: "khelaghor", name: "Cricket kit (bats, pads, helmets, stumps)", category: "Sports & Fitness", brand: "SG", model: "Club kit for two batters", condition: "Good",
+    rentalPrice: 800, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 4000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "Two bats, two pairs of pads, gloves, two helmets, stumps and a leather ball. Enough for a friendly match or a para tournament.",
+    terms: "Cracked bats from tape balls on the wrong side are charged at ৳1,500.",
+  },
+  {
+    key: "football-goal-set", owner: "khelaghor", name: "Portable football goals with 5 balls", category: "Sports & Fitness", brand: "Local make", model: "Two 12 x 6 ft folding goals", condition: "Good",
+    rentalPrice: 1500, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A pair of folding goals with nets and five size-5 balls, for school sports days, office tournaments and neighbourhood matches.",
+    terms: "Do not hang on the crossbar. Lost balls are charged at ৳900 each.",
+  },
+  {
+    key: "badminton-set", owner: "khelaghor", name: "Badminton set with net, poles and rackets", category: "Sports & Fitness", brand: "Yonex", model: "4 rackets, net and stand", condition: "Good",
+    rentalPrice: 600, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 3000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "Four rackets, a tube of shuttles, a net and free-standing poles for winter badminton on the roof, in the lane or at a picnic.",
+    terms: "Broken strings are restrung at cost. Shuttles are consumables.",
+  },
+  {
+    key: "table-tennis-table", owner: "khelaghor", name: "Table tennis table with bats", category: "Sports & Fitness", brand: "Local make", model: "Folding 9 ft table", condition: "Good",
+    rentalPrice: 1200, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 6000, deliveryFee: 1000, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A full-size folding table tennis table with net, four bats and balls, for office games days, clubs and family events.",
+    terms: "Indoor or covered use only. Warped or chipped table tops are charged at repair cost.",
+  },
+  {
+    key: "treadmill", owner: "khelaghor", name: "Motorised treadmill", category: "Sports & Fitness", brand: "Local make", model: "2 hp folding treadmill", condition: "Good",
+    rentalPrice: 5000, rentalType: "monthly", totalQuantity: 4, bufferDays: 2, deposit: 15000, deliveryFee: 1500, serviceOption: { kind: "setup", fee: 500, feeType: "per_booking" }, cancellationPolicy: "moderate", typicalQty: [1, 1],
+    description: "A folding home treadmill with incline, for doctor-advised walking or keeping fit through the monsoon. Delivered and set up in your room.",
+    terms: "Maximum user weight 110 kg. Use a voltage stabiliser. Belt damage from misuse is charged at cost.",
+  },
+  {
+    key: "football-field", owner: "khelaghor", name: "Football field for tournaments, full day", category: "Venues & Spaces", brand: "Khelaghor", model: "7-a-side turf with floodlights", condition: "Good",
+    rentalPrice: 25000, rentalType: "daily", totalQuantity: 1, bufferDays: 0, deposit: 10000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "strict", typicalQty: [1, 1],
+    description: "A 7-a-side artificial turf with floodlights, changing room and a scoreboard, booked for the whole day for tournaments, office leagues and school sports.",
+    terms: "Studs must be turf-friendly. Play ends at 11 pm. Damage to nets or lights is charged from the deposit.",
+  },
+  {
+    key: "community-hall", owner: "shapla", name: "Community hall for 300 guests", category: "Venues & Spaces", brand: "Shapla Halls", model: "Air-conditioned hall with stage", condition: "Good",
+    rentalPrice: 45000, rentalType: "daily", totalQuantity: 1, bufferDays: 1, deposit: 20000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "strict", typicalQty: [1, 1],
+    description: "An air-conditioned hall with a stage, generator backup, 300 chairs and a washing area for caterers. Used for holud, walima, aqiqah and seminars.",
+    terms: "Outside caterers are welcome. Events end by 11 pm. Decoration must come down the same night.",
+  },
+  {
+    key: "rooftop-space", owner: "shapla", name: "Rooftop event space with canopy", category: "Venues & Spaces", brand: "Shapla Halls", model: "3,000 sq ft rooftop", condition: "Good",
+    rentalPrice: 18000, rentalType: "daily", totalQuantity: 1, bufferDays: 0, deposit: 10000, deliveryFee: 0, serviceOption: noService, cancellationPolicy: "strict", typicalQty: [1, 1],
+    description: "A 3,000 sq ft rooftop with a fixed canopy, fairy lights, lift access and power points, for BBQ nights, birthdays and small holud events.",
+    terms: "Sound off by 10:30 pm out of respect for neighbours. No open fire except in our BBQ corner.",
+  },
+  {
+    key: "toolbox-kit", owner: "buildeasy", name: "Home tool kit with cordless drill", category: "Tools & DIY", brand: "Local make", model: "Cordless drill and 100-piece kit", condition: "Good",
+    rentalPrice: 600, rentalType: "daily", totalQuantity: 8, bufferDays: 0, deposit: 5000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A cordless drill with two batteries, bits, screwdrivers, a hammer, pliers and a measuring tape, for moving house, hanging curtains and small repairs.",
+    terms: "Every piece is counted at handover and return. Missing pieces are charged at cost.",
+  },
+  {
+    key: "pressure-washer", owner: "buildeasy", name: "Pressure washer, 150 bar", category: "Tools & DIY", brand: "Local make", model: "Electric 150 bar washer", condition: "Good",
+    rentalPrice: 1200, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 6000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "An electric pressure washer for cars, rooftops, water tanks and mossy walls before Eid or a paint job.",
+    terms: "Use clean tap water only. Never point the jet at people or animals.",
+  },
+  {
+    key: "aluminium-ladder", owner: "buildeasy", name: "Aluminium extension ladder, 24 ft", category: "Tools & DIY", brand: "Local make", model: "Two-section extension ladder", condition: "Good",
+    rentalPrice: 500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 3000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A light two-section aluminium ladder that extends to 24 ft, for painting, putting up lights and cleaning high windows.",
+    terms: "Always use on level ground with someone footing the ladder. Bent rungs are charged at repair cost.",
   },
 ];

@@ -62,6 +62,18 @@ const REVIEW_LINES: Record<string, string[]> = {
     "Tent stayed dry through a night of rain at Sajek. Good quality for the price.",
     "Everything was clean and packed neatly. Will rent again for Bandarban.",
   ],
+  "Sports & Fitness": [
+    "Everything was in the bag as listed and the balls were new. Our office tournament went smoothly.",
+    "Great for our winter badminton nights on the roof. Will rent again next month.",
+  ],
+  "Venues & Spaces": [
+    "The hall was clean, the generator kicked in during load-shedding and the staff were helpful.",
+    "Perfect field for our office league. Floodlights were bright and the changing room was clean.",
+  ],
+  "Tools & DIY": [
+    "Saved me buying a drill I would use twice a year. Kit was complete.",
+    "Washer cleaned our roof and water tank in an afternoon. Easy pickup.",
+  ],
   "Construction Equipment": [
     "Machine started first time and the operator knew his job. Finished the casting by afternoon.",
     "Fair hourly rate and no surprise charges at the end.",
@@ -204,6 +216,9 @@ export async function refreshSampleData(clientUrl: string) {
         "Catering & Kitchen": 3,
         "Medical & Care": 2,
         "Camping & Outdoor": 2,
+        "Sports & Fitness": 2,
+        "Venues & Spaces": 2,
+        "Tools & DIY": 2,
       } as Record<string, number>
     )[item.category] ?? 1;
   const lengthFor = (item: (typeof items)[number]) =>
