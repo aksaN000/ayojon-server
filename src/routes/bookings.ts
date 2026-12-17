@@ -7,6 +7,7 @@ import { verifyOwner, verifyRenter, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
 import { bookingFor, checkCode } from "../services/codes.js";
 import { cancellationRefund, startInstant } from "../services/cancellation.js";
+import { CLAIM_RESPONSE_HOURS, newClaim, respondToClaim } from "../services/claims.js";
 import { addDays, todayInDhaka } from "../services/dates.js";
 import { confirmPaidSession, refundBooking } from "../services/payments.js";
 import { HOLD_MINUTES, reserve } from "../services/reserve.js";
@@ -194,22 +195,45 @@ router.patch("/:id/return", verifyToken, verifyOwner, async (req, res) => {
   const now = new Date();
   const claimed = await bookings.updateOne(
     { _id: booking._id, status: "handed_over" },
-    { $set: { status: "completed", returned: { photos, note, at: now, damageClaim, claimReason }, updatedAt: now } },
+    {
+      $set: {
+        status: "completed",
+        overdue: false,
+        returned: { photos, note, at: now, damageClaim, claimReason },
+        claim: damageClaim > 0 ? newClaim(damageClaim, claimReason, now) : null,
+        updatedAt: now,
+      },
+    },
   );
   if (!claimed.modifiedCount) throw new HttpError(409, "This return was already recorded");
   let result: { refunded: number; status: BookingDoc["paymentStatus"] } = { refunded: 0, status: booking.paymentStatus };
   try {
     if (refund > 0) result = await refundBooking(booking, refund, damageClaim ? "deposit_partly_returned" : "deposit_returned");
   } catch (error) {
-    await bookings.updateOne({ _id: booking._id }, { $set: { status: "handed_over", returned: null, updatedAt: new Date() } });
+    await bookings.updateOne({ _id: booking._id }, { $set: { status: "handed_over", returned: null, claim: null, updatedAt: new Date() } });
     throw error;
   }
   await bookings.updateOne({ _id: booking._id }, { $set: { paymentStatus: result.status } });
   res.json({
     message: damageClaim
-      ? `Return recorded. ৳${damageClaim} kept for damage, ৳${refund} of the deposit refunded`
+      ? `Return recorded. ৳${refund} of the deposit refunded now. The ৳${damageClaim} claim is held until the renter accepts it or ${CLAIM_RESPONSE_HOURS} hours pass; if they dispute it, an admin decides.`
       : `Return recorded and the ৳${refund} deposit refunded`,
   });
+});
+
+const claimResponseSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("accept") }),
+  z.object({
+    action: z.literal("dispute"),
+    reply: z.string().trim().min(10, "Explain what happened in at least 10 characters").max(800, "Keep it under 800 characters"),
+    photos: z.array(z.url({ protocol: /^https?$/, message: "Use photo links that start with http:// or https://" })).max(6).default([]),
+  }),
+]);
+
+router.post("/:id/claim", verifyToken, verifyRenter, async (req, res) => {
+  const { booking, role } = await loadBooking(String(req.params.id), req.user!);
+  if (role !== "customer") throw new HttpError(403, "Only the renter can respond to a damage claim");
+  res.json({ message: await respondToClaim(booking, claimResponseSchema.parse(req.body)) });
 });
 
 router.post("/:id/cancel", verifyToken, async (req, res) => {

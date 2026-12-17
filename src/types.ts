@@ -107,6 +107,19 @@ export type PriceBreakdown = {
 
 export type ConditionCheck = { photos: string[]; note: string; at: Date };
 
+export const CLAIM_STATUSES = ["pending", "accepted", "disputed", "upheld", "refunded", "split"] as const;
+
+export type ClaimDoc = {
+  amount: number;
+  reason: string;
+  status: (typeof CLAIM_STATUSES)[number];
+  respondBy: Date;
+  reply: string | null;
+  replyPhotos: string[];
+  decision: { keep: number; note: string; by?: string; at: Date } | null;
+  settledAt: Date | null;
+};
+
 export type BookingDoc = {
   _id?: ObjectId;
   equipment: { id: ObjectId; name: string; image: string; category: Category; rentalType: RentalType };
@@ -128,6 +141,8 @@ export type BookingDoc = {
   stripeSessionId: string | null;
   handover: ConditionCheck | null;
   returned: (ConditionCheck & { damageClaim: number; claimReason: string }) | null;
+  claim?: ClaimDoc | null;
+  overdue?: boolean;
   pickupCode: string;
   returnCode: string;
   codeAttempts?: number;
