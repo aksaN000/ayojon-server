@@ -174,7 +174,7 @@ export const ITEMS: ItemSeed[] = [
     terms: "Wash out the drum before return or pay a ৳1,000 cleaning fee.",
   },
   {
-    key: "rotary-hammer", owner: "buildeasy", name: "Rotary hammer drill (Milwaukee)", category: "Construction Equipment", brand: "Milwaukee", model: "SDS-plus rotary hammer", condition: "Good",
+    key: "rotary-hammer", owner: "buildeasy", name: "Rotary hammer drill (Milwaukee)", category: "Tools & DIY", brand: "Milwaukee", model: "SDS-plus rotary hammer", condition: "Good",
     rentalPrice: 700, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 8000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
     description: "SDS-plus rotary hammer with chisel function and a set of bits for drilling concrete and light demolition.",
     terms: "Bits are consumables and charged if broken. Use the side handle at all times.",
@@ -377,9 +377,9 @@ export const ITEMS: ItemSeed[] = [
     terms: "Charcoal is not included. Return scraped clean or pay a ৳300 cleaning fee.",
   },
   {
-    key: "popcorn-machine", owner: "phoolkoli", name: "Popcorn machine with cart", category: "Decoration & Party", brand: "Local make", model: "8 oz kettle on wheeled cart", condition: "Good",
+    key: "popcorn-machine", owner: "phoolkoli", name: "Vintage popcorn cart", category: "Decoration & Party", brand: "Local make", model: "Kettle popcorn wagon", condition: "Good",
     rentalPrice: 1500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A kettle popcorn machine on a cart with 100 paper bags, a favourite at birthdays, school fairs and office fun days.",
+    description: "A vintage-style popcorn wagon with a kettle and 100 paper bags, a favourite at birthdays, school fairs and office fun days.",
     terms: "Corn and oil are not included. Unplug and let it cool before moving the cart.",
   },
   {
@@ -389,16 +389,10 @@ export const ITEMS: ItemSeed[] = [
     terms: "Children must be supervised by an adult at all times. No shoes, food or sharp objects inside.",
   },
   {
-    key: "cricket-kit", owner: "khelaghor", name: "Cricket kit (bats, pads, helmets, stumps)", category: "Sports & Fitness", brand: "SG", model: "Club kit for two batters", condition: "Good",
+    key: "cricket-kit", owner: "khelaghor", name: "Cricket kit bag (bat, pads, gloves, balls)", category: "Sports & Fitness", brand: "SG", model: "Club kit bag", condition: "Good",
     rentalPrice: 800, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 4000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
-    description: "Two bats, two pairs of pads, gloves, two helmets, stumps and a leather ball. Enough for a friendly match or a para tournament.",
+    description: "A kit bag with a bat, a pair of pads, batting gloves and three leather balls. Enough for net practice or a friendly match.",
     terms: "Cracked bats from tape balls on the wrong side are charged at ৳1,500.",
-  },
-  {
-    key: "football-goal-set", owner: "khelaghor", name: "Portable football goals with 5 balls", category: "Sports & Fitness", brand: "Local make", model: "Two 12 x 6 ft folding goals", condition: "Good",
-    rentalPrice: 1500, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A pair of folding goals with nets and five size-5 balls, for school sports days, office tournaments and neighbourhood matches.",
-    terms: "Do not hang on the crossbar. Lost balls are charged at ৳900 each.",
   },
   {
     key: "badminton-set", owner: "khelaghor", name: "Badminton set with net, poles and rackets", category: "Sports & Fitness", brand: "Yonex", model: "4 rackets, net and stand", condition: "Good",
@@ -437,21 +431,15 @@ export const ITEMS: ItemSeed[] = [
     terms: "Sound off by 10:30 pm out of respect for neighbours. No open fire except in our BBQ corner.",
   },
   {
-    key: "toolbox-kit", owner: "buildeasy", name: "Home tool kit with cordless drill", category: "Tools & DIY", brand: "Local make", model: "Cordless drill and 100-piece kit", condition: "Good",
+    key: "toolbox-kit", owner: "buildeasy", name: "Home tool kit (spanners and screwdrivers)", category: "Tools & DIY", brand: "Local make", model: "Aluminium case, 100 pieces", condition: "Good",
     rentalPrice: 600, rentalType: "daily", totalQuantity: 8, bufferDays: 0, deposit: 5000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A cordless drill with two batteries, bits, screwdrivers, a hammer, pliers and a measuring tape, for moving house, hanging curtains and small repairs.",
+    description: "A full case of spanners, sockets, screwdrivers, pliers and a hammer, for moving house, assembling furniture and small repairs.",
     terms: "Every piece is counted at handover and return. Missing pieces are charged at cost.",
   },
   {
     key: "pressure-washer", owner: "buildeasy", name: "Pressure washer, 150 bar", category: "Tools & DIY", brand: "Local make", model: "Electric 150 bar washer", condition: "Good",
     rentalPrice: 1200, rentalType: "daily", totalQuantity: 4, bufferDays: 0, deposit: 6000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "An electric pressure washer for cars, rooftops, water tanks and mossy walls before Eid or a paint job.",
+    description: "An electric pressure washer for cars, motorbikes, rooftops, water tanks and mossy walls before Eid or a paint job.",
     terms: "Use clean tap water only. Never point the jet at people or animals.",
-  },
-  {
-    key: "aluminium-ladder", owner: "buildeasy", name: "Aluminium extension ladder, 24 ft", category: "Tools & DIY", brand: "Local make", model: "Two-section extension ladder", condition: "Good",
-    rentalPrice: 500, rentalType: "daily", totalQuantity: 6, bufferDays: 0, deposit: 3000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A light two-section aluminium ladder that extends to 24 ft, for painting, putting up lights and cleaning high windows.",
-    terms: "Always use on level ground with someone footing the ladder. Bent rungs are charged at repair cost.",
   },
 ];

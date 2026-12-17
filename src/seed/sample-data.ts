@@ -93,6 +93,24 @@ async function findUser(email: string) {
 
 const PENDING_VERIFICATION: Record<string, string> = { buildeasy: "sample-trade-licence.svg", agrohire: "sample-nid.svg" };
 
+const SHOWCASE = ["stage-platform", "flower-stand", "mirrorless-camera", "excavator", "camping-tent", "moving-head-light"];
+const NEWEST = [
+  "round-table",
+  "fog-machine",
+  "telephoto-lens",
+  "portable-generator-3kva",
+  "camera-drone",
+  "cushioned-banquet-chair",
+  "stage-sofa",
+  "chafing-dish",
+  "camera-gimbal",
+  "led-par-light",
+  "walkie-talkie",
+  "rotary-hammer",
+  "fairy-lights",
+  "concrete-mixer",
+];
+
 const stableId = (label: string) => new ObjectId(createHash("md5").update(`ayojon:${label}`).digest("hex").slice(0, 24));
 
 export async function refreshSampleData(clientUrl: string) {
@@ -177,7 +195,11 @@ export async function refreshSampleData(clientUrl: string) {
       ratingAvg: 0,
       ratingCount: 0,
       bookingCount: 0,
-      createdAt: status ? addDays(today, -between(1, 4)) : monthsAgo(13 - (i % 12)),
+      createdAt: status
+        ? addDays(today, -between(1, 4))
+        : NEWEST.includes(key)
+          ? addDays(today, -(2 + NEWEST.indexOf(key) * 3))
+          : monthsAgo(14 + (i % 6)),
       updatedAt: now,
       seed: true,
       key,
@@ -206,7 +228,9 @@ export async function refreshSampleData(clientUrl: string) {
   const reviewDocs: ReviewDoc[] = [];
 
   const weightFor = (item: (typeof items)[number]) =>
-    (
+    SHOWCASE.includes(item.key)
+      ? 16
+      : (
       {
         "Event Equipment": 5,
         "Sound & Lighting": 4,
@@ -236,6 +260,8 @@ export async function refreshSampleData(clientUrl: string) {
     const end = addDays(start, days - 1);
     const blockedUntil = addDays(end, item.bufferDays);
     const qty = Math.min(options.qty ?? between(item.typicalQty[0], item.typicalQty[1]), item.totalQuantity);
+    const createdAt = new Date(start.getTime() - between(3, 21) * DAY - between(0, 20) * 3600 * 1000);
+    if (createdAt < item.createdAt) return null;
     if (!fits(item, start, blockedUntil, qty)) return null;
     occupy(item, start, blockedUntil, qty);
 
@@ -243,7 +269,6 @@ export async function refreshSampleData(clientUrl: string) {
     const withService = item.serviceOption.kind !== "none" && random() < 0.6;
     const hours = item.rentalType === "hourly" ? between(3, 8) : undefined;
     const price = priceBooking(item, { start, end, quantity: qty, delivery, withService, hours });
-    const createdAt = new Date(start.getTime() - between(3, 21) * DAY - between(0, 20) * 3600 * 1000);
     const _id = new ObjectId();
     const owner = item.owner;
     const claim = options.claim ?? 0;
