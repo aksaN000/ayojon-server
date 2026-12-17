@@ -140,7 +140,7 @@ export const ITEMS: ItemSeed[] = [
   {
     key: "mirrorless-camera", owner: "lensrent", name: "Sony A7 IV mirrorless camera with 24-105 mm lens", category: "Photography Equipment", brand: "Sony", model: "ILCE-7M4 + FE 24-105 mm F4 G", condition: "Like new",
     rentalPrice: 3000, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 40000, deliveryFee: 300, serviceOption: noService, cancellationPolicy: "moderate", typicalQty: [1, 1],
-    description: "Full-frame body with a professional zoom lens, two batteries, charger and a 128 GB card. A favourite for wedding coverage and short films.",
+    description: "Full-frame body with a professional zoom lens, two batteries, charger and a 128 GB card. A favorite for wedding coverage and short films.",
     terms: "NID required at handover. Sand and water damage is charged at repair cost. Sensor cleaning is free.",
   },
   {
@@ -379,7 +379,7 @@ export const ITEMS: ItemSeed[] = [
   {
     key: "popcorn-machine", owner: "phoolkoli", name: "Vintage popcorn cart", category: "Decoration & Party", brand: "Local make", model: "Kettle popcorn wagon", condition: "Good",
     rentalPrice: 1500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 5000, deliveryFee: 800, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
-    description: "A vintage-style popcorn wagon with a kettle and 100 paper bags, a favourite at birthdays, school fairs and office fun days.",
+    description: "A vintage-style popcorn wagon with a kettle and 100 paper bags, a favorite at birthdays, school fairs and office fun days.",
     terms: "Corn and oil are not included. Unplug and let it cool before moving the cart.",
   },
   {

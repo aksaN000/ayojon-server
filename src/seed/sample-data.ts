@@ -123,10 +123,10 @@ export async function refreshSampleData(clientUrl: string) {
   const oldEquipment = await equipment.distinct("_id", { seed: true });
   await Promise.all([
     equipment.deleteMany({ seed: true }),
-    bookings.deleteMany({ $or: [{ seed: true }, { "equipment.id": { $in: oldEquipment } }] }),
+    bookings.deleteMany({ seed: true }),
     payments.deleteMany({ seed: true }),
-    reviews.deleteMany({ $or: [{ seed: true }, { equipmentId: { $in: oldEquipment } }] }),
-    favorites.deleteMany({ equipmentId: { $in: oldEquipment } }),
+    reviews.deleteMany({ seed: true }),
+    favorites.deleteMany({ userId: String(demoCustomer._id), equipmentId: { $in: oldEquipment } }),
     users.deleteMany({ seed: true } as object),
   ]);
 
@@ -222,6 +222,17 @@ export async function refreshSampleData(clientUrl: string) {
       usage.set(k, (usage.get(k) ?? 0) + qty);
     }
   };
+
+  const itemById = new Map(items.map((item) => [String(item._id), item]));
+  const realBookings = await bookings.find({ seed: { $ne: true }, "equipment.id": { $in: items.map((item) => item._id) } }).toArray();
+  for (const booking of realBookings) {
+    const item = itemById.get(String(booking.equipment.id));
+    if (!item) continue;
+    const holding = booking.status === "pending_payment" && booking.holdExpiresAt && booking.holdExpiresAt > now;
+    if (booking.status === "confirmed" || booking.status === "handed_over" || holding) occupy(item, booking.startDate, booking.blockedUntil, booking.quantity);
+    if (["confirmed", "handed_over", "completed"].includes(booking.status)) item.bookingCount += 1;
+  }
+  const realReviews = await reviews.find({ seed: { $ne: true }, equipmentId: { $in: items.map((item) => item._id) } }).toArray();
 
   const bookingDocs: BookingDoc[] = [];
   const paymentDocs: PaymentDoc[] = [];
@@ -363,7 +374,7 @@ export async function refreshSampleData(clientUrl: string) {
   const byKey = (key: string) => items.find((item) => item.key === key)!;
   makeBooking(byKey("pa-sound-system"), nusrat, addDays(today, -40), 1, "completed", { qty: 1, reviewed: true });
   makeBooking(byKey("plastic-chair"), nusrat, addDays(today, -12), 2, "completed", { qty: 150 });
-  makeBooking(byKey("fairy-lights"), nusrat, addDays(today, 3), 2, "confirmed", { qty: 6 });
+  makeBooking(byKey("fairy-lights"), nusrat, addDays(today, 2), 2, "confirmed", { qty: 6 });
   makeBooking(byKey("stand-fan"), nusrat, addDays(today, -1), 3, "handed_over", { qty: 10 });
 
   const completed = bookingDocs.filter((b) => b.status === "completed");
@@ -386,7 +397,7 @@ export async function refreshSampleData(clientUrl: string) {
   }
 
   for (const item of items) {
-    const itemReviews = reviewDocs.filter((r) => String(r.equipmentId) === String(item._id));
+    const itemReviews = [...reviewDocs, ...realReviews].filter((r) => String(r.equipmentId) === String(item._id));
     item.ratingCount = itemReviews.length;
     item.ratingAvg = itemReviews.length ? Math.round((itemReviews.reduce((s, r) => s + r.rating, 0) / itemReviews.length) * 10) / 10 : 0;
   }
