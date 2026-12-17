@@ -304,6 +304,9 @@ export async function refreshSampleData(clientUrl: string) {
               claimReason: claim ? pick(["Two chairs returned with cracked legs.", "One light returned with a broken lens.", "Fabric torn near one pole."]) : "",
             }
           : null,
+      pickupCode: String(between(0, 999_999)).padStart(6, "0"),
+      returnCode: String(between(0, 999_999)).padStart(6, "0"),
+      sampleRenter: customer.id !== nusrat.id,
       reviewed: options.reviewed ?? false,
       createdAt,
       updatedAt: now,
