@@ -31,7 +31,7 @@ router.patch("/me", verifyToken, async (req, res) => {
 });
 
 router.post("/me/verification", verifyToken, verifyOwner, async (req, res) => {
-  const { documentUrl } = z.object({ documentUrl: z.url({ message: "Please upload your NID or trade licence" }) }).parse(req.body);
+  const { documentUrl } = z.object({ documentUrl: z.url({ protocol: /^https?$/, message: "Please upload your NID or trade licence" }) }).parse(req.body);
   const { users } = await collections();
   const _id = toObjectId(req.user!.id)!;
   const user = await users.findOne({ _id });

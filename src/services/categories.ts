@@ -14,6 +14,6 @@ export async function canonicalCategory(name: string) {
   const builtIn = CATEGORIES.find((category) => category.toLowerCase() === key);
   if (builtIn) return builtIn;
   const { equipment } = await collections();
-  const used = (await equipment.distinct("category")) as string[];
+  const used = (await equipment.distinct("category", { status: { $in: ["approved", "pending"] } })) as string[];
   return used.find((category) => category.toLowerCase() === key) ?? cleaned;
 }

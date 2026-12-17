@@ -35,7 +35,7 @@ const equipmentFields = {
   brand: z.string().trim().min(1, "Please enter the brand").max(60, "Brand is too long"),
   model: z.string().trim().min(1, "Please enter the model").max(60, "Model is too long"),
   condition: z.enum(CONDITIONS, { message: "Please choose the condition" }),
-  image: z.url({ message: "Please upload an image" }),
+  image: z.url({ protocol: /^https?$/, message: "Please upload an image or use an http(s) image link" }),
   location: z.object({
     area: z.string().trim().min(2, "Please enter the area").max(80, "Area is too long"),
     district: z.enum(DISTRICT_NAMES as [string, ...string[]], { message: "Please choose a district" }),
@@ -159,7 +159,7 @@ export const roleSchema = z.object({ role: z.enum(ROLES, { message: "Please choo
 
 export const profileSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60, "Name is too long").optional(),
-  image: z.url({ message: "Please provide a valid image link" }).optional(),
+  image: z.url({ protocol: /^https?$/, message: "Please use an http(s) image link" }).optional(),
   phone: z
     .string()
     .trim()
