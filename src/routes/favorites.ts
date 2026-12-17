@@ -3,7 +3,7 @@ import { z } from "zod";
 import { collections, toObjectId } from "../db.js";
 import { verifyRenter, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
-import { PUBLIC_EQUIPMENT } from "./equipment.js";
+import { availabilityStages } from "./equipment.js";
 
 const router = Router();
 router.use(verifyToken, verifyRenter);
@@ -14,9 +14,15 @@ router.get("/", async (req, res) => {
     .aggregate([
       { $match: { userId: req.user!.id } },
       { $sort: { createdAt: -1 } },
-      { $lookup: { from: "equipment", localField: "equipmentId", foreignField: "_id", as: "equipment" } },
+      {
+        $lookup: {
+          from: "equipment",
+          let: { id: "$equipmentId" },
+          pipeline: [{ $match: { $expr: { $eq: ["$_id", "$$id"] } } }, ...availabilityStages()],
+          as: "equipment",
+        },
+      },
       { $unwind: "$equipment" },
-      { $project: Object.fromEntries(Object.keys(PUBLIC_EQUIPMENT).map((key) => [`equipment.${key}`, 0])) },
     ])
     .toArray();
   res.json(items);
