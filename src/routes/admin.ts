@@ -4,6 +4,7 @@ import { z } from "zod";
 import { collections, toObjectId, type UserDoc } from "../db.js";
 import { verifyAdmin, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
+import { decideDispute, settleOverdue } from "../services/claims.js";
 import { bookingFor } from "../services/codes.js";
 import { BOOKING_STATUSES, type BookingDoc, type EquipmentDoc, ROLES } from "../types.js";
 import { adminListQuerySchema, escapeRegex, roleSchema, statusSchema } from "../validation.js";
@@ -153,6 +154,56 @@ router.get("/rentals", async (req, res) => {
     bookings.countDocuments(filter),
   ]);
   res.json({ items: items.map((b) => bookingFor(b, "admin")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+});
+
+async function loadBookingForAdmin(id: string) {
+  const _id = toObjectId(id);
+  const { bookings } = await collections();
+  const booking = _id ? await bookings.findOne({ _id }) : null;
+  if (!booking) throw new HttpError(404, "Rental not found");
+  return booking as BookingDoc & { _id: NonNullable<BookingDoc["_id"]> };
+}
+
+router.get("/disputes", async (_req, res) => {
+  const { bookings } = await collections();
+  const [disputed, overdue] = await Promise.all([
+    bookings.find({ "claim.status": "disputed" }).sort({ updatedAt: 1 }).toArray(),
+    bookings.find({ status: "handed_over", overdue: true }).sort({ endDate: 1 }).toArray(),
+  ]);
+  const ownerIds = [...new Set([...disputed, ...overdue].map((b) => b.owner.id))];
+  const records = await bookings
+    .aggregate<{ _id: string; claims: number; overturned: number; rentals: number }>([
+      { $match: { "owner.id": { $in: ownerIds }, status: "completed" } },
+      {
+        $group: {
+          _id: "$owner.id",
+          rentals: { $sum: 1 },
+          claims: { $sum: { $cond: [{ $gt: [{ $ifNull: ["$claim.amount", 0] }, 0] }, 1, 0] } },
+          overturned: { $sum: { $cond: [{ $in: [{ $ifNull: ["$claim.status", ""] }, ["refunded", "split"]] }, 1, 0] } },
+        },
+      },
+    ])
+    .toArray();
+  const recordOf = new Map(records.map((r) => [r._id, { rentals: r.rentals, claims: r.claims, overturned: r.overturned }]));
+  const withRecord = (b: BookingDoc) => ({ ...bookingFor(b, "admin"), ownerRecord: recordOf.get(b.owner.id) ?? { rentals: 0, claims: 0, overturned: 0 } });
+  res.json({ disputes: disputed.map(withRecord), overdue: overdue.map(withRecord) });
+});
+
+const decisionSchema = z.object({
+  keep: z.coerce.number().int("Use a whole number").min(0, "Cannot be negative"),
+  note: z.string().trim().min(5, "Explain the decision in at least 5 characters").max(500, "Keep it under 500 characters"),
+});
+
+router.patch("/disputes/:id", async (req, res) => {
+  const { keep, note } = decisionSchema.parse(req.body);
+  const booking = await loadBookingForAdmin(String(req.params.id));
+  res.json({ message: await decideDispute(booking, keep, note, req.user!.id) });
+});
+
+router.patch("/rentals/:id/settle", async (req, res) => {
+  const { keep, note } = decisionSchema.parse(req.body);
+  const booking = await loadBookingForAdmin(String(req.params.id));
+  res.json({ message: await settleOverdue(booking, keep, note) });
 });
 
 export default router;
