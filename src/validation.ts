@@ -3,7 +3,6 @@ import { DISTRICT_NAMES } from "./data/districts.js";
 import { addDays, parseDay, todayInDhaka } from "./services/dates.js";
 import {
   CANCELLATION_POLICIES,
-  CATEGORIES,
   CONDITIONS,
   EQUIPMENT_STATUSES,
   MAX_HOURS,
@@ -11,6 +10,7 @@ import {
   ROLES,
   SERVICE_KINDS,
 } from "./types.js";
+import { CATEGORY_NAME } from "./services/categories.js";
 
 const money = (label: string, max: number) =>
   z.coerce
@@ -26,7 +26,12 @@ const equipmentFields = {
     .trim()
     .min(30, "Description must be at least 30 characters")
     .max(2000, "Description is too long"),
-  category: z.enum(CATEGORIES, { message: "Please choose a category" }),
+  category: z
+    .string({ message: "Please choose a category" })
+    .trim()
+    .min(3, "Category must be at least 3 characters")
+    .max(40, "Category name is too long")
+    .regex(CATEGORY_NAME, "Use letters, numbers, spaces and & , ' - in the category name"),
   brand: z.string().trim().min(1, "Please enter the brand").max(60, "Brand is too long"),
   model: z.string().trim().min(1, "Please enter the model").max(60, "Model is too long"),
   condition: z.enum(CONDITIONS, { message: "Please choose the condition" }),
@@ -59,7 +64,7 @@ export const equipmentUpdateSchema = z.object(equipmentFields).partial();
 
 export const listQuerySchema = z.object({
   search: z.string().trim().max(100).optional().catch(undefined),
-  category: z.enum(CATEGORIES).optional().catch(undefined),
+  category: z.string().trim().min(1).max(60).optional().catch(undefined),
   district: z.enum(DISTRICT_NAMES as [string, ...string[]]).optional().catch(undefined),
   rentalType: z.enum(RENTAL_TYPES).optional().catch(undefined),
   minPrice: z.coerce.number().min(0).optional().catch(undefined),

@@ -5,6 +5,7 @@ import { verifyOwner, verifyOwnerOrAdmin, verifyToken } from "../middleware/auth
 import { HttpError } from "../middleware/errors.js";
 import { availableForRange, bookedByDay } from "../services/availability.js";
 import { addDays, DAY, dayKey, parseDay, todayInDhaka } from "../services/dates.js";
+import { canonicalCategory } from "../services/categories.js";
 import { priceBooking, rentalWindow } from "../services/pricing.js";
 import { CATEGORIES, type EquipmentDoc } from "../types.js";
 import { equipmentSchema, equipmentUpdateSchema, escapeRegex, listQuerySchema, quoteQuerySchema } from "../validation.js";
@@ -127,13 +128,26 @@ router.get("/recent", async (_req, res) => {
 router.get("/categories", async (_req, res) => {
   const { equipment } = await collections();
   const rows = await equipment
-    .aggregate<{ _id: string; count: number; minPrice: number }>([
+    .aggregate<{ _id: string; count: number; minPrice: number; image: string }>([
       { $match: { status: "approved" } },
-      { $group: { _id: "$category", count: { $sum: 1 }, minPrice: { $min: "$rentalPrice" } } },
+      { $sort: { bookingCount: -1 } },
+      { $group: { _id: "$category", count: { $sum: 1 }, minPrice: { $min: "$rentalPrice" }, image: { $first: "$image" } } },
     ])
     .toArray();
   const byName = new Map(rows.map((row) => [row._id, row]));
-  res.json(CATEGORIES.map((name) => ({ name, count: byName.get(name)?.count ?? 0, minPrice: byName.get(name)?.minPrice ?? null })));
+  const custom = rows
+    .filter((row) => !(CATEGORIES as readonly string[]).includes(row._id))
+    .sort((a, b) => b.count - a.count || a._id.localeCompare(b._id))
+    .map((row) => row._id);
+  res.json(
+    [...CATEGORIES, ...custom].map((name) => ({
+      name,
+      count: byName.get(name)?.count ?? 0,
+      minPrice: byName.get(name)?.minPrice ?? null,
+      image: byName.get(name)?.image ?? null,
+      builtIn: (CATEGORIES as readonly string[]).includes(name),
+    })),
+  );
 });
 
 router.get("/stats", async (_req, res) => {
@@ -274,6 +288,7 @@ router.get("/:id/quote", verifyToken, async (req, res) => {
 
 router.post("/", verifyToken, verifyOwner, async (req, res) => {
   const data = equipmentSchema.parse(req.body);
+  data.category = await canonicalCategory(data.category);
   const { equipment, users } = await collections();
   const owner = await users.findOne({ _id: toObjectId(req.user!.id)! });
   const now = new Date();
@@ -309,6 +324,7 @@ router.patch("/:id", verifyToken, verifyOwnerOrAdmin, async (req, res) => {
   }
 
   const data = equipmentUpdateSchema.parse(req.body);
+  if (data.category) data.category = await canonicalCategory(data.category);
   const changes: Partial<EquipmentDoc> = { ...data, updatedAt: new Date() };
   if (data.serviceOption?.kind === "none") changes.serviceOption = { kind: "none", fee: 0, feeType: "per_booking" };
   if (item.status === "rejected" && req.user!.role !== "admin") {
