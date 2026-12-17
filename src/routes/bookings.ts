@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Filter, ObjectId } from "mongodb";
+import type { Document, Filter, ObjectId } from "mongodb";
 import { z } from "zod";
 import { clientUrl } from "../config.js";
 import { collections, toObjectId } from "../db.js";
@@ -93,12 +93,29 @@ router.post("/confirm", verifyToken, async (req, res) => {
   res.json(await bookings.findOne({ _id: booking._id }));
 });
 
+function actionFirst(filter: Filter<BookingDoc>, page: number, limit: number): Document[] {
+  return [
+    { $match: filter },
+    {
+      $addFields: {
+        rank: { $switch: { branches: [{ case: { $eq: ["$status", "handed_over"] }, then: 0 }, { case: { $eq: ["$status", "confirmed"] }, then: 1 }], default: 2 } },
+        startMs: { $toLong: "$startDate" },
+      },
+    },
+    { $addFields: { order: { $cond: [{ $lt: ["$rank", 2] }, "$startMs", { $multiply: ["$startMs", -1] }] } } },
+    { $sort: { rank: 1, order: 1, createdAt: -1 } },
+    { $skip: (page - 1) * limit },
+    { $limit: limit },
+    { $project: { rank: 0, startMs: 0, order: 0 } },
+  ];
+}
+
 router.get("/mine", verifyToken, verifyRenter, async (req, res) => {
   const query = pageQuery.parse(req.query);
   const filter: Filter<BookingDoc> = { "customer.id": req.user!.id, status: query.status ?? { $nin: ["pending_payment", "expired"] } };
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
+    bookings.aggregate(actionFirst(filter, query.page, query.limit)).toArray(),
     bookings.countDocuments(filter),
   ]);
   res.json({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
@@ -109,7 +126,7 @@ router.get("/owner", verifyToken, verifyOwner, async (req, res) => {
   const filter: Filter<BookingDoc> = { "owner.id": req.user!.id, status: query.status ?? { $nin: ["pending_payment", "expired"] } };
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.find(filter).sort({ startDate: 1, createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
+    bookings.aggregate(actionFirst(filter, query.page, query.limit)).toArray(),
     bookings.countDocuments(filter),
   ]);
   res.json({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
