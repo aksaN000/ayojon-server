@@ -107,7 +107,7 @@ router.get("/featured", async (_req, res) => {
   const items = await equipment
     .aggregate([
       { $match: { status: "approved" } },
-      { $sort: { ratingAvg: -1, bookingCount: -1, createdAt: -1 } },
+      { $sort: { bookingCount: -1, ratingAvg: -1, createdAt: -1 } },
       { $limit: 6 },
       ...availabilityStages(),
     ])
