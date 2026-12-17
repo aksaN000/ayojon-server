@@ -367,4 +367,16 @@ export const ITEMS: ItemSeed[] = [
     description: "An adjustable 60 litre trekking pack with rain cover and hip belt, for multi-day hikes to Keokradong or Nafakhum.",
     terms: "Return emptied. Broken buckles are charged at ৳300 each.",
   },
+  {
+    key: "walkie-talkie", owner: "soundwave", name: "Walkie-talkie set (6 radios)", category: "Electronics", brand: "Motorola", model: "XT420 licence-free", condition: "Good",
+    rentalPrice: 1500, rentalType: "daily", totalQuantity: 5, bufferDays: 0, deposit: 8000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 2],
+    description: "Six radios with earpieces and a multi-charger, for wedding coordinators, event crews, school sports days and site teams. Range of about two kilometres in the open.",
+    terms: "Radios are counted at handover and return. A lost radio is charged at ৳9,000.",
+  },
+  {
+    key: "vr-headset", owner: "lensrent", name: "VR headset with games", category: "Electronics", brand: "Meta", model: "Quest 3 128 GB", condition: "Like new",
+    rentalPrice: 1500, rentalType: "daily", totalQuantity: 3, bufferDays: 0, deposit: 20000, deliveryFee: 500, serviceOption: noService, cancellationPolicy: "flexible", typicalQty: [1, 1],
+    description: "A standalone VR headset with Beat Saber and a roller coaster pack installed, for birthday parties, office fun days and product launches.",
+    terms: "Lens scratches are charged at repair cost. Clean the face cushion after each user with the wipes provided.",
+  },
 ];
