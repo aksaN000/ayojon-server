@@ -62,6 +62,7 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | GET | `/bookings/mine` | customer | The customer's rentals, paginated |
 | GET | `/bookings/owner` | owner | Rentals of the owner's equipment, paginated |
 | GET | `/bookings/:id` | customer, owner, admin | One booking |
+| GET | `/bookings/:id/invoice` | customer, owner, admin | Invoice for a paid booking: invoice number, the booking, and the payment with its Stripe reference and refunded total |
 | PATCH | `/bookings/:id/handover` | owner | Record handover with the renter's pickup code and photos, from 2 days before the start until the end date |
 | PATCH | `/bookings/:id/return` | owner | Record return with the renter's return code; refund the deposit now, minus any damage claim, which is held for the renter to accept or dispute |
 | POST | `/bookings/:id/claim` | customer | Accept or dispute a damage claim within 48 hours (`{ action: "accept" }` or `{ action: "dispute", reply, photos }`) |
@@ -74,6 +75,7 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | GET, PATCH | `/users/me` | logged in | Profile |
 | POST | `/users/me/verification` | owner | Submit an NID or trade licence |
 | GET, PATCH | `/admin/users`, `/admin/users/:id/role`, `/admin/users/:id/status` | admin | Users, roles and suspension. Listings of suspended or demoted owners are hidden and cannot be booked |
+| GET | `/admin/users/:id` | admin | One user with their listings, recent rentals as renter and owner, spending and earnings |
 | GET, PATCH | `/admin/verifications`, `/admin/users/:id/verification` | admin | Owner verification queue |
 | GET, PATCH | `/admin/equipment`, `/admin/equipment/:id/status` | admin | All equipment, approve or reject |
 | GET | `/admin/rentals` | admin | All rentals |
