@@ -35,7 +35,8 @@ The step-by-step workflow for each role, including listing approval and owner ve
 1. `GET /equipment/:id/quote` returns how many units are free for a date range and the price breakdown: rental (units of the rental type times price times quantity), setup or operator, delivery and the refundable deposit. If not enough are free, it suggests the nearest dates that work.
 2. `POST /bookings/checkout` runs a MongoDB transaction that bumps a counter on the equipment, counts every active booking on each day of the range (plus buffer days), and inserts a `pending_payment` hold only if stock is still free. Concurrent bookings for the same item conflict inside the transaction and are retried, so stock can never be oversold. It then creates a Stripe Checkout session in BDT.
 3. The `checkout.session.completed` webhook (with the success page as a fallback) confirms the booking and records the payment in the `payments` collection. Expired sessions release the hold.
-4. The owner records the handover and the return with photos. At return the owner refunds the deposit in full or keeps part of it with a reason; the refund goes through the Stripe refunds API.
+4. Every booking gets two random 6-digit codes, a pickup code and a return code, that only the renter can see. The owner records the handover by entering the pickup code and the return by entering the return code, together with condition photos, so each step proves the renter was present. Codes are compared in constant time, never sent to owners or admins, and five wrong tries lock the booking for 15 minutes. Sample bookings by sample renters, who cannot log in, show their codes to the owner so the demo can be tried.
+5. At return the owner refunds the deposit in full or keeps part of it with a reason; the refund goes through the Stripe refunds API.
 
 `npm run test:race` fires 100 simultaneous booking requests for the same chairs and checks that exactly the available stock is booked: 0 double bookings.
 
