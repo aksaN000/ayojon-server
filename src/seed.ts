@@ -131,7 +131,7 @@ async function main() {
     const doc = {
       ...fields,
       _id: new ObjectId(),
-      image: `${clientUrl}/equipment/${key}.jpg`,
+      image: `${clientUrl}/gear/${key}.jpg`,
       location: { area: location.area, district: location.district },
       status: status ?? "approved",
       rejectionReason: rejectionReason ?? null,
