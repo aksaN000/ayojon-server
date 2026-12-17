@@ -105,6 +105,32 @@ try {
     assert.equal((await availableForRange(item, start, end)).available, 200);
   });
 
+  await check("hourly rentals price by the hour, need hours and stay on one day", async () => {
+    const hourly = await equipment.insertOne({ ...item, _id: undefined, name: "Mini excavator", rentalType: "hourly", rentalPrice: 3000, totalQuantity: 1, bufferDays: 0 });
+    const book = (i: number, hours?: number) =>
+      reserve({
+        equipmentId: hourly.insertedId,
+        customer: { id: `customer-${i}`, name: `Customer ${i}`, email: `c${i}@example.org` },
+        start,
+        end,
+        quantity: 1,
+        hours,
+        contactNumber: "01700000000",
+        deliveryAddress: "Fatullah, Narayanganj",
+        delivery: false,
+        withService: false,
+        notes: "",
+      });
+    await assert.rejects(book(0), (error: { status?: number }) => error.status === 400);
+    const booking = await book(1, 5);
+    assert.equal(booking.price.units, 5);
+    assert.equal(booking.price.rental, 15000);
+    assert.equal(booking.endDate.getTime(), start.getTime());
+    const results = await Promise.all([book(2, 3).then(() => "booked", () => "refused"), book(3, 3).then(() => "booked", () => "refused")]);
+    assert.deepEqual(results, ["refused", "refused"]);
+    await equipment.deleteOne({ _id: hourly.insertedId });
+  });
+
   console.log(`\n${passed} passed, 0 double bookings`);
 } finally {
   await bookings.deleteMany({});
