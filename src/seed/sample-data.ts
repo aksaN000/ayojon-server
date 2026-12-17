@@ -93,7 +93,7 @@ async function findUser(email: string) {
 
 const PENDING_VERIFICATION: Record<string, string> = { buildeasy: "sample-trade-licence.svg", agrohire: "sample-nid.svg" };
 
-const SHOWCASE = ["round-table", "flower-stand", "bbq-grill", "toolbox-kit", "ps5-console", "football-field"];
+const SHOWCASE = ["round-table", "flower-stand", "moving-head-light", "toolbox-kit", "ps5-console", "football-field"];
 const NEWEST = [
   "popcorn-machine",
   "fog-machine",
