@@ -2,9 +2,9 @@
 
 REST API for [Ayojon](https://github.com/aksaN000/ayojon-client), an equipment rental marketplace for Bangladesh. It handles listings, live availability, bookings, Stripe payments, deposits, reviews, favourites, role-based dashboards and analytics.
 
-**Live site:** https://ayojon-client.vercel.app
+**Live site:** https://ayojon-rentals.vercel.app
 
-**Live API:** https://ayojon-server.vercel.app
+**Live API:** https://ayojon-rentals-api.vercel.app
 
 ## Tech stack
 
