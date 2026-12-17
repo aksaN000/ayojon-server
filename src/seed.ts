@@ -103,6 +103,9 @@ async function main() {
   const today = todayInDhaka();
   const monthsAgo = (n: number) => new Date(now.getTime() - n * 30 * DAY);
 
+  await users.updateOne({ _id: demoOwner._id }, { $set: { createdAt: monthsAgo(15) } });
+  await users.updateOne({ _id: demoCustomer._id }, { $set: { createdAt: monthsAgo(9) } });
+
   const ownerInfo = new Map<string, UserInfo & { verified: boolean }>();
   for (const owner of OWNERS) {
     if (owner.key === "demo") {

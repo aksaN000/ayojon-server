@@ -211,7 +211,7 @@ router.get("/:id", verifyToken, async (req, res) => {
       image: item.owner.image ?? null,
       verified: item.owner.verified,
       memberSince: owner?.createdAt ?? null,
-      phone: owner?.phone ?? null,
+      phone: item.seed ? null : (owner?.phone ?? null),
       listings: ownerListings,
     },
     isOwner,
