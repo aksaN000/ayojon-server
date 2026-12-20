@@ -117,6 +117,10 @@ Going live for real also means switching Stripe to live keys and a live webhook,
 
 Admin, owner and customer lists accept `sort` and `dir` (`asc` or `desc`) on top of their filters, checked against a fixed list of fields per list. Without `sort`, rental lists keep putting rentals that need action first.
 
+## Performance
+
+Both apps run in Vercel's Mumbai region (`bom1`), next to the database. Indexes are created by `npm run seed` and the nightly job rather than on every cold start. The equipment detail endpoint runs its lookups in parallel, the list works out today's availability only for the page being returned (unless the request filters by availability), `/insights` reads only the fields it needs, and browsers cache the CORS check for a day.
+
 ## Scheduled jobs
 
 `updateBookingStatuses` expires abandoned payment holds and accepts damage claims left unanswered for 48 hours. For rentals whose end date passed more than three days ago, a rental that was handed over but never recorded as returned is marked overdue (the deposit stays held until the owner records the return or an admin settles it), and a rental that was never handed over (an owner no-show) is cancelled with a full refund. A payment that arrives after its hold expired is confirmed only if the stock is still free, otherwise it is refunded in full. Refunds reserve the amount atomically before calling Stripe with an idempotency key, so repeated requests cannot refund twice. It runs every 15 minutes with node-cron when the server runs as a long-lived process.
