@@ -119,6 +119,9 @@ export const quoteQuerySchema = z
     if (data.startDate < todayInDhaka()) {
       ctx.addIssue({ code: "custom", message: "The rental cannot start in the past", path: ["startDate"] });
     }
+    if (data.startDate > addDays(todayInDhaka(), 365)) {
+      ctx.addIssue({ code: "custom", message: "Bookings open up to one year ahead", path: ["startDate"] });
+    }
     if (data.endDate < data.startDate) {
       ctx.addIssue({ code: "custom", message: "The end date must be on or after the start date", path: ["endDate"] });
     }
@@ -146,6 +149,9 @@ export const bookingSchema = z
   .superRefine((data, ctx) => {
     if (data.startDate < todayInDhaka()) {
       ctx.addIssue({ code: "custom", message: "The rental cannot start in the past", path: ["startDate"] });
+    }
+    if (data.startDate > addDays(todayInDhaka(), 365)) {
+      ctx.addIssue({ code: "custom", message: "Bookings open up to one year ahead", path: ["startDate"] });
     }
     if (data.endDate < data.startDate) {
       ctx.addIssue({ code: "custom", message: "The end date must be on or after the start date", path: ["endDate"] });
