@@ -134,6 +134,7 @@ export type BookingDoc = {
   delivery: boolean;
   withService: boolean;
   notes: string;
+  cancellationPolicy?: EquipmentDoc["cancellationPolicy"];
   price: PriceBreakdown;
   status: BookingStatus;
   paymentStatus: PaymentStatus;

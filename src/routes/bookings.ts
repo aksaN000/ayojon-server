@@ -274,7 +274,7 @@ router.post("/:id/cancel", verifyToken, async (req, res) => {
   const { equipment, bookings } = await collections();
   const item = await equipment.findOne({ _id: booking.equipment.id });
   const { amount, share } =
-    role === "customer" ? cancellationRefund(booking, item?.cancellationPolicy ?? "flexible") : { amount: booking.price.total, share: 1 };
+    role === "customer" ? cancellationRefund(booking, booking.cancellationPolicy ?? item?.cancellationPolicy ?? "flexible") : { amount: booking.price.total, share: 1 };
   const claimed = await bookings.updateOne(
     { _id: booking._id, status: "confirmed" },
     { $set: { status: "cancelled", updatedAt: new Date() } },

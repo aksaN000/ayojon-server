@@ -75,6 +75,7 @@ export async function reserve(input: ReserveInput) {
         withService: input.withService,
         notes: input.notes,
         price: priceBooking(item, { ...input, start, end, hours }),
+        cancellationPolicy: item.cancellationPolicy,
         status: "pending_payment",
         paymentStatus: "unpaid",
         holdExpiresAt: new Date(now.getTime() + HOLD_MINUTES * 60 * 1000),
