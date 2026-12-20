@@ -1,10 +1,29 @@
 # Ayojon API
 
+[![CI](https://github.com/aksaN000/ayojon-server/actions/workflows/ci.yml/badge.svg)](https://github.com/aksaN000/ayojon-server/actions/workflows/ci.yml)
+
 REST API for [Ayojon](https://github.com/aksaN000/ayojon-client), an equipment rental marketplace for Bangladesh. It handles listings, live availability, bookings, Stripe payments, deposits, reviews, favorites, role-based dashboards and analytics.
 
 **Live site:** https://ayojon-rentals.vercel.app
 
 **Live API:** https://ayojon-rentals-api.vercel.app
+
+## Architecture
+
+```mermaid
+flowchart LR
+  user([Browser]) --> site["Next.js site<br/>Vercel, Mumbai"]
+  site -- "Better Auth sessions<br/>and Google sign-in" --> db[("MongoDB Atlas")]
+  site -- "REST with a short-lived JWT" --> api["Express API<br/>Vercel, Mumbai"]
+  api -- "verifies the JWT with<br/>the site's public keys" --> site
+  api --> db
+  api -- "Checkout and refunds" --> stripe["Stripe"]
+  stripe -- "webhook confirms payment" --> api
+  api -- "photo uploads" --> imgbb["imgbb"]
+  cron["Vercel cron, 2 am Dhaka"] -- "booking status job" --> api
+```
+
+The site signs people in with Better Auth and hands the browser a short-lived JWT. The API checks that token against the site's public keys, so the two apps never share a secret. Bookings are reserved inside a MongoDB transaction, which is what keeps stock from being double booked. CI runs the double-booking test (`npm run test:race`) against a real MongoDB replica set on every push.
 
 ## Tech stack
 
