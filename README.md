@@ -84,6 +84,9 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | PATCH | `/admin/rentals/:id/settle` | admin | Settle an overdue rental: `{ keep, note }` out of the deposit |
 | GET | `/analytics/admin` | admin | Users, equipment, bookings, approvals, revenue, monthly statistics |
 | GET | `/analytics/owner` | owner | Listed equipment, completed rentals, earnings, monthly earnings, utilisation |
+| GET | `/insights?range=7d\|30d\|90d\|12m` | any role | Numbers for the chosen period with the period before and a series for sparklines, a "needs your attention" list and recent activity, shaped for the caller's role |
+| GET | `/site` | public | Whether the site is in `demo` or `live` mode, and whether payments use Stripe test keys |
+| PATCH | `/site` | admin | Switch between demo and live: `{ mode }` |
 | POST | `/uploads/image` | rate limited | Upload an image to imgbb without exposing the API key |
 | GET | `/cron/booking-status` | cron secret | Expire holds, accept unanswered claims, mark overdue returns and cancel rentals never handed over |
 | GET | `/cron/daily` | cron secret | Update booking statuses, then rebuild the sample data around today |
@@ -95,6 +98,24 @@ Errors return `{ "message": "..." }` with a matching status code: 400 invalid in
 Every listing has one rental type. Daily, weekly and monthly rentals cover a date range and are priced by the number of days, weeks or months it spans, rounded up. Hourly rentals (an excavator with operator, a paddy thresher, a photo booth) take a single date and a number of hours from 1 to 12, are priced per hour, and block the item for that day.
 
 Listings belong to one of fifteen categories: Event Equipment, Decoration & Party, Catering & Kitchen, Sound & Lighting, Power & Generators, Photography Equipment, Electronics, Construction Equipment, Vehicles & Transportation, Agriculture Equipment, Medical & Care, Camping & Outdoor, Sports & Fitness, Venues & Spaces, and Tools & DIY. Venues such as football fields and community halls are rented by the day. Owners can also propose a new category when creating or editing a listing; the name is cleaned and matched case-insensitively against existing categories, and it becomes public when an admin approves a listing in it. `/equipment/categories` returns the built-in categories followed by any owner categories that have approved listings.
+
+## Demo and live
+
+One admin switch (Admin dashboard > Overview, or `PATCH /site`) moves the whole site between demo and live. The mode is stored in the `meta` collection as `site-mode` and read through a 30 second cache.
+
+- **Live** marks every sample listing and sample review with `sampleHidden`, so they leave browsing, search, the home page, favorites and booking, and their pages return 404. The demo accounts are signed out and the site refuses new demo sign-ins. Admin lists and analytics count only real records (`realOnly()` and `realPeople()` in `services/site.ts`). The nightly job keeps updating booking statuses but leaves the sample data alone.
+- **Demo** removes `sampleHidden` again, so exactly what was hidden comes back, and the nightly sample refresh resumes.
+- Sample records are the ones the seed created (`seed: true`) and anything the two demo accounts create while trying the site (`sampleRecord: true`, set when a demo account lists equipment, books or reviews, and copied onto the payment). That keeps a visitor's test booking out of the real numbers after going live.
+- `npm run seed` hides the new sample data straight away if the site is live.
+- `GET /site` also reports `testPayments`, worked out from the Stripe key itself (`sk_live_` or not), so the site never claims test mode with live keys or the reverse.
+
+Going live for real also means switching Stripe to live keys and a live webhook, changing the admin password and deleting the demo accounts if they are no longer wanted.
+
+## Dashboard insights
+
+`GET /insights` serves the top of every overview page. For the chosen range it returns each number for this period and the one before (the site shows the change) and a series for the sparkline: daily for 7 and 30 days, weekly for 90 days and monthly for 12 months. Admins get revenue, new bookings, new people and new listings; owners get earnings, new bookings, unit days rented and new reviews; customers get spending, bookings and unit days rented. Money is card payments minus refunds, dated by payment. The same response lists what needs attention for that role (disputes, overdue returns, listings to review and owners to verify for admins; returns due, handovers, listings to fix and verification for owners; claims to answer, unpaid holds, returns, pickups and reviews to write for customers) and the latest activity. The dashboard sidebar uses the attention counts as badges.
+
+Admin, owner and customer lists accept `sort` and `dir` (`asc` or `desc`) on top of their filters, checked against a fixed list of fields per list. Without `sort`, rental lists keep putting rentals that need action first.
 
 ## Scheduled jobs
 
