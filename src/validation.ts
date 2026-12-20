@@ -178,3 +178,9 @@ export const profileSchema = z.object({
 export function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+export function sortBy(query: Record<string, unknown>, allowed: Record<string, string>) {
+  const field = typeof query.sort === "string" ? allowed[query.sort] : undefined;
+  if (!field) return null;
+  return { [field]: query.dir === "asc" ? 1 : -1, _id: -1 } as Record<string, 1 | -1>;
+}

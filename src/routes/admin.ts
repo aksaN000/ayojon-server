@@ -7,7 +7,8 @@ import { HttpError } from "../middleware/errors.js";
 import { decideDispute, settleOverdue } from "../services/claims.js";
 import { bookingFor } from "../services/codes.js";
 import { BOOKING_STATUSES, type BookingDoc, type EquipmentDoc, ROLES } from "../types.js";
-import { adminListQuerySchema, escapeRegex, roleSchema, statusSchema } from "../validation.js";
+import { adminListQuerySchema, escapeRegex, roleSchema, sortBy, statusSchema } from "../validation.js";
+import { realOnly, realPeople } from "../services/site.js";
 import { availabilityStages } from "./equipment.js";
 
 const router = Router();
@@ -21,7 +22,7 @@ const pageQuery = z.object({
 
 router.get("/users", async (req, res) => {
   const query = pageQuery.extend({ role: z.enum(ROLES).optional().catch(undefined) }).parse(req.query);
-  const filter: Filter<UserDoc> = {};
+  const filter: Filter<UserDoc> = { ...(await realPeople()) };
   if (query.search) {
     const pattern = { $regex: escapeRegex(query.search), $options: "i" };
     filter.$or = [{ name: pattern }, { email: pattern }];
@@ -33,7 +34,7 @@ router.get("/users", async (req, res) => {
   const [items, total] = await Promise.all([
     users
       .find(filter, { projection: { name: 1, email: 1, image: 1, role: 1, disabled: 1, ownerVerification: 1, createdAt: 1 } })
-      .sort({ createdAt: -1 })
+      .sort(sortBy(req.query, { name: "name", email: "email", role: "role", createdAt: "createdAt" }) ?? { createdAt: -1 })
       .skip((query.page - 1) * query.limit)
       .limit(query.limit)
       .toArray(),
@@ -134,7 +135,7 @@ router.patch("/users/:id/status", async (req, res) => {
 router.get("/verifications", async (_req, res) => {
   const { users } = await collections();
   const items = await users
-    .find({ "ownerVerification.status": "pending" }, { projection: { name: 1, email: 1, image: 1, ownerVerification: 1, createdAt: 1 } })
+    .find({ "ownerVerification.status": "pending", ...(await realPeople()) }, { projection: { name: 1, email: 1, image: 1, ownerVerification: 1, createdAt: 1 } })
     .sort({ updatedAt: 1 })
     .toArray();
   res.json(items);
@@ -158,7 +159,7 @@ router.patch("/users/:id/verification", async (req, res) => {
 
 router.get("/equipment", async (req, res) => {
   const query = adminListQuerySchema.parse(req.query);
-  const match: Filter<EquipmentDoc> = {};
+  const match: Filter<EquipmentDoc> = { ...(await realOnly<EquipmentDoc>()) };
   if (query.status) match.status = query.status;
   if (query.category) match.category = query.category;
   if (query.search) {
@@ -169,7 +170,7 @@ router.get("/equipment", async (req, res) => {
   const [result] = await equipment
     .aggregate<{ items: unknown[]; total: { count: number }[] }>([
       { $match: match },
-      { $sort: { status: 1, createdAt: -1 } },
+      { $sort: sortBy(req.query, { name: "name", owner: "owner.name", price: "rentalPrice", quantity: "totalQuantity", status: "status", createdAt: "createdAt" }) ?? { status: 1, createdAt: -1 } },
       {
         $facet: {
           items: [{ $skip: (query.page - 1) * query.limit }, { $limit: query.limit }, ...availabilityStages()],
@@ -198,14 +199,17 @@ router.patch("/equipment/:id/status", async (req, res) => {
 
 router.get("/rentals", async (req, res) => {
   const query = pageQuery.extend({ status: z.enum(BOOKING_STATUSES).optional().catch(undefined) }).parse(req.query);
-  const filter: Filter<BookingDoc> = query.status ? { status: query.status } : { status: { $nin: ["pending_payment", "expired"] } };
+  const filter: Filter<BookingDoc> = {
+    ...(await realOnly<BookingDoc>()),
+    ...(query.status ? { status: query.status } : { status: { $nin: ["pending_payment", "expired"] } }),
+  };
   if (query.search) {
     const pattern = { $regex: escapeRegex(query.search), $options: "i" };
     filter.$or = [{ "equipment.name": pattern }, { "customer.name": pattern }, { "owner.name": pattern }];
   }
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
+    bookings.find(filter).sort(sortBy(req.query, { customer: "customer.name", owner: "owner.name", equipment: "equipment.name", startDate: "startDate", total: "price.total", status: "status", createdAt: "createdAt" }) ?? { createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
     bookings.countDocuments(filter),
   ]);
   res.json({ items: items.map((b) => bookingFor(b, "admin")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
@@ -222,8 +226,8 @@ async function loadBookingForAdmin(id: string) {
 router.get("/disputes", async (_req, res) => {
   const { bookings } = await collections();
   const [disputed, overdue] = await Promise.all([
-    bookings.find({ "claim.status": "disputed" }).sort({ updatedAt: 1 }).toArray(),
-    bookings.find({ status: "handed_over", overdue: true }).sort({ endDate: 1 }).toArray(),
+    bookings.find({ "claim.status": "disputed", ...(await realOnly<BookingDoc>()) }).sort({ updatedAt: 1 }).toArray(),
+    bookings.find({ status: "handed_over", overdue: true, ...(await realOnly<BookingDoc>()) }).sort({ endDate: 1 }).toArray(),
   ]);
   const ownerIds = [...new Set([...disputed, ...overdue].map((b) => b.owner.id))];
   const records = await bookings

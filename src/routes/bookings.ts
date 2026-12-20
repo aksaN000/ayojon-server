@@ -13,7 +13,7 @@ import { confirmPaidSession, refundBooking } from "../services/payments.js";
 import { HOLD_MINUTES, reserve } from "../services/reserve.js";
 import { stripe, toPoisha } from "../services/stripe.js";
 import { BOOKING_STATUSES, type BookingDoc } from "../types.js";
-import { bookingSchema } from "../validation.js";
+import { bookingSchema, sortBy } from "../validation.js";
 
 const router = Router();
 
@@ -96,7 +96,10 @@ router.post("/confirm", verifyToken, async (req, res) => {
   res.json(bookingFor((await bookings.findOne({ _id: booking._id }))!, "customer"));
 });
 
-function actionFirst(filter: Filter<BookingDoc>, page: number, limit: number): Document[] {
+const BOOKING_SORT = { equipment: "equipment.name", customer: "customer.name", startDate: "startDate", endDate: "endDate", createdAt: "createdAt", quantity: "quantity", total: "price.total", status: "status" };
+
+function actionFirst(filter: Filter<BookingDoc>, page: number, limit: number, sort: Record<string, 1 | -1> | null): Document[] {
+  if (sort) return [{ $match: filter }, { $sort: sort }, { $skip: (page - 1) * limit }, { $limit: limit }];
   return [
     { $match: filter },
     {
@@ -118,7 +121,7 @@ router.get("/mine", verifyToken, verifyRenter, async (req, res) => {
   const filter: Filter<BookingDoc> = { "customer.id": req.user!.id, status: query.status ?? { $nin: ["pending_payment", "expired"] } };
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.aggregate<BookingDoc>(actionFirst(filter, query.page, query.limit)).toArray(),
+    bookings.aggregate<BookingDoc>(actionFirst(filter, query.page, query.limit, sortBy(req.query, BOOKING_SORT))).toArray(),
     bookings.countDocuments(filter),
   ]);
   res.json({ items: items.map((b) => bookingFor(b, "customer")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
@@ -129,7 +132,7 @@ router.get("/owner", verifyToken, verifyOwner, async (req, res) => {
   const filter: Filter<BookingDoc> = { "owner.id": req.user!.id, status: query.status ?? { $nin: ["pending_payment", "expired"] } };
   const { bookings } = await collections();
   const [items, total] = await Promise.all([
-    bookings.aggregate<BookingDoc>(actionFirst(filter, query.page, query.limit)).toArray(),
+    bookings.aggregate<BookingDoc>(actionFirst(filter, query.page, query.limit, sortBy(req.query, BOOKING_SORT))).toArray(),
     bookings.countDocuments(filter),
   ]);
   res.json({ items: items.map((b) => bookingFor(b, "owner")), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
