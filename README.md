@@ -184,3 +184,9 @@ npm run dev
 | `CRON_SECRET` | Secret for the cron endpoint |
 
 `npm run seed` adds a year of sample listings, bookings, payments and reviews (run the client's `npm run demo-users` first). Everything it creates is marked `seed: true`, so real data is never touched.
+
+## License
+
+Copyright (c) 2026 Aksan Gony Alif. All rights reserved.
+
+The source code is public so it can be read and reviewed. Copying, modifying, redistributing or running it, in whole or in part, needs written permission.

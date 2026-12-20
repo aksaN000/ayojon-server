@@ -12,7 +12,7 @@
     "test:race": "tsx tests/race.test.ts",
     "seed": "tsx src/seed.ts"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=20"
   },
