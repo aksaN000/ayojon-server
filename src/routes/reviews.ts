@@ -3,6 +3,7 @@ import { z } from "zod";
 import { collections, toObjectId } from "../db.js";
 import { verifyRenter, verifyToken } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
+import { isDemoEmail } from "../services/site.js";
 
 const router = Router();
 
@@ -10,7 +11,7 @@ router.get("/latest", async (_req, res) => {
   const { reviews } = await collections();
   const items = await reviews
     .aggregate([
-      { $match: { rating: { $gte: 4 } } },
+      { $match: { rating: { $gte: 4 }, sampleHidden: { $ne: true } } },
       { $sort: { createdAt: -1 } },
       { $limit: 8 },
       { $lookup: { from: "equipment", localField: "equipmentId", foreignField: "_id", as: "equipment" } },
@@ -25,7 +26,7 @@ router.get("/equipment/:id", async (req, res) => {
   const _id = toObjectId(String(req.params.id));
   if (!_id) throw new HttpError(404, "Equipment not found");
   const { reviews } = await collections();
-  const items = await reviews.find({ equipmentId: _id }, { projection: { "customer.email": 0 } }).sort({ createdAt: -1 }).limit(100).toArray();
+  const items = await reviews.find({ equipmentId: _id, sampleHidden: { $ne: true } }, { projection: { "customer.email": 0 } }).sort({ createdAt: -1 }).limit(100).toArray();
   res.json(items);
 });
 
@@ -53,6 +54,7 @@ router.post("/", verifyToken, verifyRenter, async (req, res) => {
       customer: { id: req.user!.id, name: req.user!.name, email: req.user!.email, image: req.user!.image ?? null },
       rating,
       comment,
+      ...(isDemoEmail(req.user!.email) ? { sampleRecord: true } : {}),
       createdAt: new Date(),
     })
     .catch((error: { code?: number }) => {

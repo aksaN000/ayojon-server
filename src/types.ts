@@ -92,6 +92,8 @@ export type EquipmentDoc = {
   createdAt: Date;
   updatedAt: Date;
   seed?: boolean;
+  sampleRecord?: boolean;
+  sampleHidden?: boolean;
 };
 
 export type PriceBreakdown = {
@@ -153,6 +155,8 @@ export type BookingDoc = {
   createdAt: Date;
   updatedAt: Date;
   seed?: boolean;
+  sampleRecord?: boolean;
+  sampleHidden?: boolean;
 };
 
 export type PaymentDoc = {
@@ -170,6 +174,8 @@ export type PaymentDoc = {
   createdAt: Date;
   updatedAt: Date;
   seed?: boolean;
+  sampleRecord?: boolean;
+  sampleHidden?: boolean;
 };
 
 export type FavoriteDoc = {
@@ -189,4 +195,6 @@ export type ReviewDoc = {
   comment: string;
   createdAt: Date;
   seed?: boolean;
+  sampleRecord?: boolean;
+  sampleHidden?: boolean;
 };

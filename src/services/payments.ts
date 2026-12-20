@@ -42,6 +42,7 @@ export async function confirmPaidSession(session: Stripe.Checkout.Session) {
         currency: session.currency ?? "bdt",
         status: "paid",
         refunded: 0,
+        ...(booking.sampleRecord ? { sampleRecord: true } : {}),
         createdAt: now,
         updatedAt: now,
       },

@@ -3,6 +3,7 @@ import { clientUrl } from "../config.js";
 import { HttpError } from "../middleware/errors.js";
 import { refreshSampleData } from "../seed/sample-data.js";
 import { updateBookingStatuses } from "../services/jobs.js";
+import { isLive } from "../services/site.js";
 
 const router = Router();
 
@@ -21,7 +22,7 @@ router.get("/daily", async (req, res) => {
   const statuses = await updateBookingStatuses();
   let sampleData: string;
   try {
-    sampleData = await refreshSampleData(clientUrl());
+    sampleData = (await isLive()) ? "Ayojon is live, so sample data was left alone" : await refreshSampleData(clientUrl());
   } catch (error) {
     sampleData = `Sample data was not refreshed: ${(error as Error).message}`;
   }

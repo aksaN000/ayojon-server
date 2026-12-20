@@ -5,6 +5,7 @@ import type { BookingDoc, UserInfo } from "../types.js";
 import { availableForRange } from "./availability.js";
 import { newCode } from "./codes.js";
 import { priceBooking, rentalWindow } from "./pricing.js";
+import { isDemoEmail } from "./site.js";
 
 export const HOLD_MINUTES = 30;
 export const MAX_OPEN_HOLDS = 3;
@@ -31,7 +32,7 @@ export async function reserve(input: ReserveInput) {
     await session.withTransaction(async () => {
       const { equipment, bookings } = await collections();
       const item = await equipment.findOneAndUpdate(
-        { _id: input.equipmentId, status: "approved", "owner.suspended": { $ne: true } },
+        { _id: input.equipmentId, status: "approved", "owner.suspended": { $ne: true }, sampleHidden: { $ne: true } },
         { $inc: { lockVersion: 1 } },
         { session, returnDocument: "after" },
       );
@@ -76,6 +77,7 @@ export async function reserve(input: ReserveInput) {
         notes: input.notes,
         price: priceBooking(item, { ...input, start, end, hours }),
         cancellationPolicy: item.cancellationPolicy,
+        ...(isDemoEmail(input.customer.email) || isDemoEmail(item.owner.email) ? { sampleRecord: true } : {}),
         status: "pending_payment",
         paymentStatus: "unpaid",
         holdExpiresAt: new Date(now.getTime() + HOLD_MINUTES * 60 * 1000),
