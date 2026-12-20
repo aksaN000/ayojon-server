@@ -20,7 +20,7 @@ import { updateBookingStatuses } from "./services/jobs.js";
 const app = express();
 app.set("trust proxy", 1);
 
-app.use(cors({ origin: clientOrigins() }));
+app.use(cors({ origin: clientOrigins(), maxAge: 86400 }));
 app.post("/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 app.use("/uploads", express.json({ limit: "7mb" }), uploadsRouter);
 app.use(express.json({ limit: "200kb" }));
