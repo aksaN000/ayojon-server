@@ -61,6 +61,11 @@ The step-by-step workflow for each role, including listing approval and owner ve
 
 ## Endpoints
 
+Every route the site uses, with who can call it.
+
+<details>
+<summary>Show all 46 endpoints</summary>
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/equipment` | public | Approved equipment with `search`, `category`, `district`, `rentalType`, `minPrice`, `maxPrice`, `availability`, `sort`, `page`, `limit` |
@@ -109,6 +114,8 @@ The step-by-step workflow for each role, including listing approval and owner ve
 | POST | `/uploads/image` | rate limited | Upload an image to imgbb without exposing the API key |
 | GET | `/cron/booking-status` | cron secret | Expire holds, accept unanswered claims, mark overdue returns and cancel rentals never handed over |
 | GET | `/cron/daily` | cron secret | Update booking statuses, then rebuild the sample data around today |
+
+</details>
 
 Errors return `{ "message": "..." }` with a matching status code: 400 invalid input, 401 not logged in, 402 payment not completed, 403 wrong role, 404 not found, 409 conflict, 429 too many attempts, 502 image host error, 503 payments not configured.
 
