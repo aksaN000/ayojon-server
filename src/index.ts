@@ -7,6 +7,8 @@ import adminRouter from "./routes/admin.js";
 import analyticsRouter from "./routes/analytics.js";
 import bookingsRouter from "./routes/bookings.js";
 import cronRouter from "./routes/cron.js";
+import insightsRouter from "./routes/insights.js";
+import siteRouter from "./routes/site.js";
 import equipmentRouter from "./routes/equipment.js";
 import favoritesRouter from "./routes/favorites.js";
 import reviewsRouter from "./routes/reviews.js";
@@ -35,6 +37,8 @@ app.use("/reviews", reviewsRouter);
 app.use("/admin", adminRouter);
 app.use("/analytics", analyticsRouter);
 app.use("/cron", cronRouter);
+app.use("/site", siteRouter);
+app.use("/insights", insightsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
