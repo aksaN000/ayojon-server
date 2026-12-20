@@ -7,13 +7,14 @@ import { availableForRange, bookedByDay } from "../services/availability.js";
 import { addDays, DAY, dayKey, parseDay, todayInDhaka } from "../services/dates.js";
 import { canonicalCategory } from "../services/categories.js";
 import { priceBooking, rentalWindow } from "../services/pricing.js";
-import { CATEGORIES, type EquipmentDoc } from "../types.js";
+import { type BookingDoc, CATEGORIES, type EquipmentDoc } from "../types.js";
 import { equipmentSchema, equipmentUpdateSchema, escapeRegex, listQuerySchema, quoteQuerySchema } from "../validation.js";
+import { isDemoEmail, realOnly, realPeople } from "../services/site.js";
 
 const router = Router();
 
 export const PUBLIC_EQUIPMENT = { lockVersion: 0, "owner.email": 0 } as const;
-export const LIVE = { status: "approved", "owner.suspended": { $ne: true } } as const;
+export const LIVE = { status: "approved", "owner.suspended": { $ne: true }, sampleHidden: { $ne: true } } as const;
 
 const SORTS: Record<string, Document> = {
   newest: { createdAt: -1, _id: -1 },
@@ -155,8 +156,8 @@ router.get("/stats", async (_req, res) => {
   const { equipment, bookings, users } = await collections();
   const [listings, owners, completed] = await Promise.all([
     equipment.countDocuments(LIVE),
-    users.countDocuments({ role: "owner", "ownerVerification.status": "verified" }),
-    bookings.countDocuments({ status: "completed" }),
+    users.countDocuments({ role: "owner", "ownerVerification.status": "verified", ...(await realPeople()) }),
+    bookings.countDocuments({ status: "completed", ...(await realOnly<BookingDoc>()) }),
   ]);
   res.json({ listings, owners, rentals: completed });
 });
@@ -207,7 +208,7 @@ async function loadVisible(id: string, user: NonNullable<Express.Request["user"]
   const item = _id ? await equipment.findOne({ _id }, { projection: { lockVersion: 0 } }) : null;
   if (!item) throw new HttpError(404, "Equipment not found");
   const isOwner = item.owner.id === user.id;
-  const live = item.status === "approved" && !item.owner.suspended;
+  const live = item.status === "approved" && !item.owner.suspended && !item.sampleHidden;
   if (!live && !isOwner && user.role !== "admin") throw new HttpError(404, "Equipment not found");
   return { item, isOwner };
 }
@@ -309,6 +310,7 @@ router.post("/", verifyToken, verifyOwner, async (req, res) => {
     ratingAvg: 0,
     ratingCount: 0,
     bookingCount: 0,
+    ...(isDemoEmail(req.user!.email) ? { sampleRecord: true } : {}),
     createdAt: now,
     updatedAt: now,
   };

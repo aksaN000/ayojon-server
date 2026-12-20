@@ -2,6 +2,7 @@ import { Router } from "express";
 import { collections } from "../db.js";
 import { verifyAdmin, verifyOwner, verifyToken } from "../middleware/auth.js";
 import { addDays, DAY, todayInDhaka } from "../services/dates.js";
+import { realOnly, realPeople } from "../services/site.js";
 import type { BookingStatus } from "../types.js";
 
 const router = Router();
@@ -27,15 +28,17 @@ router.get("/admin", verifyAdmin, async (_req, res) => {
   const { users, equipment, bookings, payments } = await collections();
   const months = lastMonths(12);
   const since = new Date(`${months[0]}-01T00:00:00Z`);
+  const people = await realPeople();
+  const real = await realOnly<Record<string, unknown>>();
 
   const [roleRows, equipmentRows, bookingRows, revenueRows, monthlyBookings, monthlyRevenue, categories] = await Promise.all([
-    users.aggregate<{ _id: string | null; count: number }>([{ $group: { _id: "$role", count: { $sum: 1 } } }]).toArray(),
-    equipment.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
-    bookings.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
-    payments.aggregate<{ gross: number; refunded: number }>([{ $group: { _id: null, gross: { $sum: "$amount" }, refunded: { $sum: "$refunded" } } }]).toArray(),
+    users.aggregate<{ _id: string | null; count: number }>([{ $match: people }, { $group: { _id: "$role", count: { $sum: 1 } } }]).toArray(),
+    equipment.aggregate<{ _id: string; count: number }>([{ $match: real }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
+    bookings.aggregate<{ _id: string; count: number }>([{ $match: real }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
+    payments.aggregate<{ gross: number; refunded: number }>([{ $match: real }, { $group: { _id: null, gross: { $sum: "$amount" }, refunded: { $sum: "$refunded" } } }]).toArray(),
     bookings
       .aggregate<{ _id: string; bookings: number; completed: number }>([
-        { $match: { status: { $in: [...BOOKED, "cancelled"] }, startDate: { $gte: since } } },
+        { $match: { ...real, status: { $in: [...BOOKED, "cancelled"] }, startDate: { $gte: since } } },
         {
           $group: {
             _id: { $dateToString: { format: "%Y-%m", date: "$startDate" } },
@@ -47,13 +50,13 @@ router.get("/admin", verifyAdmin, async (_req, res) => {
       .toArray(),
     payments
       .aggregate<{ _id: string; revenue: number }>([
-        { $match: { createdAt: { $gte: since } } },
+        { $match: { ...real, createdAt: { $gte: since } } },
         { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } }, revenue: { $sum: { $subtract: ["$amount", "$refunded"] } } } },
       ])
       .toArray(),
     bookings
       .aggregate<{ _id: string; bookings: number }>([
-        { $match: { status: { $in: BOOKED } } },
+        { $match: { ...real, status: { $in: BOOKED } } },
         { $group: { _id: "$equipment.category", bookings: { $sum: 1 } } },
         { $sort: { bookings: -1 } },
       ])
