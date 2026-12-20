@@ -363,7 +363,10 @@ router.delete("/:id", verifyToken, verifyOwnerOrAdmin, async (req, res) => {
   if (req.user!.role !== "admin" && item.owner.id !== req.user!.id) {
     throw new HttpError(403, "You can only delete your own equipment");
   }
-  const active = await bookings.countDocuments({ "equipment.id": item._id, status: { $in: ["confirmed", "handed_over"] } });
+  const active = await bookings.countDocuments({
+    "equipment.id": item._id,
+    $or: [{ status: { $in: ["confirmed", "handed_over"] } }, { status: "pending_payment", holdExpiresAt: { $gt: new Date() } }],
+  });
   if (active > 0) {
     throw new HttpError(409, `This equipment has ${active} active ${active === 1 ? "rental" : "rentals"}. Finish or cancel them before deleting`);
   }

@@ -16,8 +16,11 @@ export async function confirmPaidSession(session: Stripe.Checkout.Session) {
 
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
   const now = new Date();
-  const updated =
-    booking.status === "expired"
+  const item = await equipment.findOne({ _id: booking.equipment.id }, { projection: { status: 1 } });
+  const listed = item?.status === "approved";
+  const updated = !listed
+    ? null
+    : booking.status === "expired"
       ? await confirmLatePayment(booking as BookingDoc & { _id: ObjectId })
       : await bookings.findOneAndUpdate(
           { _id: booking._id, status: "pending_payment" },
@@ -48,9 +51,10 @@ export async function confirmPaidSession(session: Stripe.Checkout.Session) {
 
   if (updated) await equipment.updateOne({ _id: booking.equipment.id }, { $inc: { bookingCount: 1 } });
   const latest = (await bookings.findOne({ _id: booking._id }))!;
-  if (booking.status === "expired" && !updated && latest.status === "expired") {
-    const result = await refundBooking(latest as BookingDoc & { _id: ObjectId }, latest.price.total, "paid_after_hold_expired");
-    await bookings.updateOne({ _id: booking._id }, { $set: { status: "cancelled", paymentStatus: result.status, updatedAt: new Date() } });
+  if (!updated && (latest.status === "expired" || latest.status === "pending_payment")) {
+    const reason = listed ? "paid_after_hold_expired" : "equipment_unavailable";
+    const result = await refundBooking(latest as BookingDoc & { _id: ObjectId }, latest.price.total, reason);
+    await bookings.updateOne({ _id: booking._id, status: latest.status }, { $set: { status: "cancelled", paymentStatus: result.status, holdExpiresAt: null, updatedAt: new Date() } });
     return (await bookings.findOne({ _id: booking._id }))!;
   }
   return latest;
