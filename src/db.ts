@@ -7,7 +7,7 @@ export function getClient() {
   if (!clientPromise) {
     const uri = process.env.MONGODB_URI;
     if (!uri) throw new Error("MONGODB_URI is not set");
-    clientPromise = new MongoClient(uri).connect().catch((error) => {
+    clientPromise = new MongoClient(uri, { maxPoolSize: 10, maxIdleTimeMS: 30_000 }).connect().catch((error) => {
       clientPromise = null;
       throw error;
     });
