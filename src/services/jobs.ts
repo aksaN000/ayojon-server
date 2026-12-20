@@ -31,7 +31,12 @@ export async function updateBookingStatuses(now = new Date()) {
       console.error(`Refund failed for booking ${String(booking._id)}: ${error.message}`);
       return null;
     });
-    if (result) await bookings.updateOne({ _id: booking._id }, { $set: { paymentStatus: result.status } });
+    if (!result) {
+      noShows--;
+      await bookings.updateOne({ _id: booking._id, status: "cancelled" }, { $set: { status: "confirmed", updatedAt: new Date() } });
+      continue;
+    }
+    await bookings.updateOne({ _id: booking._id }, { $set: { paymentStatus: result.status } });
   }
 
   const overdue = await bookings.updateMany(
