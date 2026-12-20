@@ -86,16 +86,16 @@ router.get("/", async (req, res) => {
     ];
   }
 
+  const onlyAvailable = query.availability === "available";
   const { equipment } = await collections();
   const [result] = await equipment
     .aggregate<{ items: Document[]; total: { count: number }[] }>([
       { $match: match },
-      ...availabilityStages(),
-      ...(query.availability === "available" ? [{ $match: { availableToday: { $gt: 0 } } }] : []),
+      ...(onlyAvailable ? [...availabilityStages(), { $match: { availableToday: { $gt: 0 } } }] : []),
       { $sort: SORTS[query.sort] },
       {
         $facet: {
-          items: [{ $skip: (query.page - 1) * query.limit }, { $limit: query.limit }],
+          items: [{ $skip: (query.page - 1) * query.limit }, { $limit: query.limit }, ...(onlyAvailable ? [] : availabilityStages())],
           total: [{ $count: "count" }],
         },
       },
@@ -215,11 +215,12 @@ async function loadVisible(id: string, user: NonNullable<Express.Request["user"]
 
 router.get("/:id", verifyToken, async (req, res) => {
   const { item, isOwner } = await loadVisible(String(req.params.id), req.user!);
-  const { users } = await collections();
-  const owner = await users.findOne({ _id: toObjectId(item.owner.id)! }, { projection: { createdAt: 1, phone: 1 } });
-  const { equipment: all } = await collections();
-  const ownerListings = await all.countDocuments({ "owner.id": item.owner.id, status: "approved" });
-  const [withToday] = await all.aggregate([{ $match: { _id: item._id } }, ...availabilityStages()]).toArray();
+  const { users, equipment: all } = await collections();
+  const [owner, ownerListings, [withToday]] = await Promise.all([
+    users.findOne({ _id: toObjectId(item.owner.id)! }, { projection: { createdAt: 1, phone: 1 } }),
+    all.countDocuments({ "owner.id": item.owner.id, status: "approved" }),
+    all.aggregate([{ $match: { _id: item._id } }, ...availabilityStages()]).toArray(),
+  ]);
   res.json({
     ...withToday,
     owner: {
