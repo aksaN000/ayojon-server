@@ -271,7 +271,7 @@ export async function refreshSampleData(clientUrl: string) {
     const end = addDays(start, days - 1);
     const blockedUntil = addDays(end, item.bufferDays);
     const qty = Math.min(options.qty ?? between(item.typicalQty[0], item.typicalQty[1]), item.totalQuantity);
-    const createdAt = new Date(start.getTime() - between(3, 21) * DAY - between(0, 20) * 3600 * 1000);
+    const createdAt = new Date(Math.min(start.getTime() - between(3, 21) * DAY - between(0, 20) * 3600 * 1000, Date.now() - between(1, 72) * 3600 * 1000));
     if (createdAt < item.createdAt) return null;
     if (!fits(item, start, blockedUntil, qty)) return null;
     occupy(item, start, blockedUntil, qty);
@@ -426,7 +426,7 @@ export async function refreshSampleData(clientUrl: string) {
       customer: { id: booking.customer.id, name: booking.customer.name, email: booking.customer.email, image: null },
       rating,
       comment: pick(lines),
-      createdAt: new Date(booking.endDate.getTime() + between(1, 5) * DAY),
+      createdAt: new Date(Math.min(booking.endDate.getTime() + between(1, 5) * DAY, Date.now() - between(1, 48) * 3600 * 1000)),
       seed: true,
     });
   }
