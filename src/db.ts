@@ -2,7 +2,6 @@ import { type Db, MongoClient, ObjectId } from "mongodb";
 import type { BookingDoc, EquipmentDoc, FavoriteDoc, PaymentDoc, ReviewDoc, Role } from "./types.js";
 
 let clientPromise: Promise<MongoClient> | null = null;
-let indexesReady: Promise<unknown> | null = null;
 
 export function getClient() {
   if (!clientPromise) {
@@ -16,7 +15,7 @@ export function getClient() {
   return clientPromise;
 }
 
-function ensureIndexes(db: Db) {
+export function ensureIndexes(db: Db) {
   const equipment = db.collection("equipment");
   const bookings = db.collection("bookings");
   return Promise.all([
@@ -33,6 +32,7 @@ function ensureIndexes(db: Db) {
     ),
     db.collection("payments").createIndex({ bookingId: 1 }, { unique: true }),
     db.collection("payments").createIndex({ ownerId: 1, createdAt: -1 }),
+    db.collection("payments").createIndex({ customerId: 1, createdAt: -1 }),
     db.collection("favorites").createIndex({ userId: 1, equipmentId: 1 }, { unique: true }),
     db.collection("reviews").createIndex({ bookingId: 1 }, { unique: true }),
     db.collection("reviews").createIndex({ equipmentId: 1, createdAt: -1 }),
@@ -41,13 +41,7 @@ function ensureIndexes(db: Db) {
 
 export async function getDb(): Promise<Db> {
   const client = await getClient();
-  const db = client.db(process.env.DB_NAME ?? "ayojon");
-  indexesReady ??= ensureIndexes(db).catch((error) => {
-    indexesReady = null;
-    throw error;
-  });
-  await indexesReady;
-  return db;
+  return client.db(process.env.DB_NAME ?? "ayojon");
 }
 
 export type UserDoc = {

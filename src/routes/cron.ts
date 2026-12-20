@@ -1,5 +1,6 @@
 import { Router, type Request } from "express";
 import { clientUrl } from "../config.js";
+import { ensureIndexes, getDb } from "../db.js";
 import { HttpError } from "../middleware/errors.js";
 import { refreshSampleData } from "../seed/sample-data.js";
 import { updateBookingStatuses } from "../services/jobs.js";
@@ -19,6 +20,7 @@ router.get("/booking-status", async (req, res) => {
 
 router.get("/daily", async (req, res) => {
   requireCronSecret(req);
+  await ensureIndexes(await getDb());
   const statuses = await updateBookingStatuses();
   let sampleData: string;
   try {
