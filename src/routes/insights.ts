@@ -11,6 +11,11 @@ const router = Router();
 router.use(verifyToken);
 
 const BOOKED: BookingDoc["status"][] = ["confirmed", "handed_over", "completed", "cancelled"];
+const DATE_ONLY = { createdAt: 1 };
+const PAY_FIELDS = { amount: 1, refunded: 1, createdAt: 1 };
+const DAY_FIELDS = { startDate: 1, endDate: 1, quantity: 1 };
+const EVENT_FIELDS = { status: 1, quantity: 1, createdAt: 1, "equipment.name": 1, "customer.name": 1, "owner.name": 1 };
+const REVIEW_FIELDS = { rating: 1, comment: 1, createdAt: 1, equipmentId: 1, "customer.name": 1 };
 const one = <T extends { createdAt: Date }>(rows: T[]) => rows.map((row) => ({ at: row.createdAt, v: 1 }));
 const net = (rows: PaymentDoc[]) => rows.map((row) => ({ at: row.createdAt, v: row.amount - row.refunded }));
 const rentalDays = (rows: BookingDoc[]) =>
@@ -41,16 +46,16 @@ router.get("/", async (req, res) => {
     const realPay = await realOnly<PaymentDoc>();
     const people = (await realPeople()) as Filter<UserDoc>;
     const [pay, booked, joined, listed, pendingItems, pendingOwners, disputed, overdue, recentBookings, recentReviews, recentUsers, recentItems] = await Promise.all([
-      payments.find({ ...realPay, createdAt: { $gte: from } }).toArray(),
-      bookings.find({ ...real, status: { $in: BOOKED }, createdAt: { $gte: from } }).toArray(),
+      payments.find({ ...realPay, createdAt: { $gte: from } }, { projection: PAY_FIELDS }).toArray(),
+      bookings.find({ ...real, status: { $in: BOOKED }, createdAt: { $gte: from } }, { projection: DATE_ONLY }).toArray(),
       users.find({ ...people, createdAt: { $gte: from } }, { projection: { createdAt: 1 } }).toArray(),
       equipment.find({ ...realItems, createdAt: { $gte: from } }, { projection: { createdAt: 1 } }).toArray(),
       equipment.countDocuments({ ...realItems, status: "pending" }),
       users.countDocuments({ ...people, "ownerVerification.status": "pending" }),
       bookings.countDocuments({ ...real, "claim.status": "disputed" }),
       bookings.countDocuments({ ...real, status: "handed_over", endDate: { $lt: today } }),
-      bookings.find({ ...real, status: { $in: BOOKED } }).sort({ createdAt: -1 }).limit(8).toArray(),
-      reviews.find({ ...(await realOnly<ReviewDoc>()) }).sort({ createdAt: -1 }).limit(5).toArray(),
+      bookings.find({ ...real, status: { $in: BOOKED } }, { projection: EVENT_FIELDS }).sort({ createdAt: -1 }).limit(8).toArray(),
+      reviews.find({ ...(await realOnly<ReviewDoc>()) }, { projection: REVIEW_FIELDS }).sort({ createdAt: -1 }).limit(5).toArray(),
       users.find(people, { projection: { name: 1, role: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(5).toArray(),
       equipment.find(realItems, { projection: { name: 1, "owner.name": 1, createdAt: 1, status: 1 } }).sort({ createdAt: -1 }).limit(5).toArray(),
     ]);
@@ -82,17 +87,17 @@ router.get("/", async (req, res) => {
   if (user.role === "owner") {
     const mine = { "owner.id": user.id };
     const [pay, booked, rented, rated, handovers, returnsDue, pending, rejected, me, recentBookings, recentReviews] = await Promise.all([
-      payments.find({ ownerId: user.id, createdAt: { $gte: from } }).toArray(),
-      bookings.find({ ...mine, status: { $in: BOOKED }, createdAt: { $gte: from } }).toArray(),
-      bookings.find({ ...mine, status: { $in: ["confirmed", "handed_over", "completed"] }, startDate: { $gte: from } }).toArray(),
-      reviews.find({ ownerId: user.id, createdAt: { $gte: from } }).toArray(),
+      payments.find({ ownerId: user.id, createdAt: { $gte: from } }, { projection: PAY_FIELDS }).toArray(),
+      bookings.find({ ...mine, status: { $in: BOOKED }, createdAt: { $gte: from } }, { projection: DATE_ONLY }).toArray(),
+      bookings.find({ ...mine, status: { $in: ["confirmed", "handed_over", "completed"] }, startDate: { $gte: from } }, { projection: DAY_FIELDS }).toArray(),
+      reviews.find({ ownerId: user.id, createdAt: { $gte: from } }, { projection: DATE_ONLY }).toArray(),
       bookings.countDocuments({ ...mine, status: "confirmed", startDate: { $lte: addDays(today, 1) } }),
       bookings.countDocuments({ ...mine, status: "handed_over", endDate: { $lte: today } }),
       equipment.countDocuments({ ...mine, status: "pending" }),
       equipment.countDocuments({ ...mine, status: "rejected" }),
       users.findOne({ email: user.email }, { projection: { ownerVerification: 1 } }),
-      bookings.find({ ...mine, status: { $in: BOOKED } }).sort({ createdAt: -1 }).limit(10).toArray(),
-      reviews.find({ ownerId: user.id }).sort({ createdAt: -1 }).limit(5).toArray(),
+      bookings.find({ ...mine, status: { $in: BOOKED } }, { projection: EVENT_FIELDS }).sort({ createdAt: -1 }).limit(10).toArray(),
+      reviews.find({ ownerId: user.id }, { projection: REVIEW_FIELDS }).sort({ createdAt: -1 }).limit(5).toArray(),
     ]);
     const verification = me?.ownerVerification?.status ?? "none";
     const attention: Attention[] = [
@@ -126,15 +131,15 @@ router.get("/", async (req, res) => {
 
   const mine = { "customer.id": user.id };
   const [pay, booked, rented, unpaid, pickups, returnsDue, toReview, claims, recentBookings] = await Promise.all([
-    payments.find({ customerId: user.id, createdAt: { $gte: from } }).toArray(),
-    bookings.find({ ...mine, status: { $in: BOOKED }, createdAt: { $gte: from } }).toArray(),
-    bookings.find({ ...mine, status: { $in: ["confirmed", "handed_over", "completed"] }, startDate: { $gte: from } }).toArray(),
+    payments.find({ customerId: user.id, createdAt: { $gte: from } }, { projection: PAY_FIELDS }).toArray(),
+    bookings.find({ ...mine, status: { $in: BOOKED }, createdAt: { $gte: from } }, { projection: DATE_ONLY }).toArray(),
+    bookings.find({ ...mine, status: { $in: ["confirmed", "handed_over", "completed"] }, startDate: { $gte: from } }, { projection: DAY_FIELDS }).toArray(),
     bookings.countDocuments({ ...mine, status: "pending_payment", holdExpiresAt: { $gt: new Date() } }),
     bookings.countDocuments({ ...mine, status: "confirmed", startDate: { $lte: addDays(today, 2) } }),
     bookings.countDocuments({ ...mine, status: "handed_over", endDate: { $lte: addDays(today, 1) } }),
     bookings.countDocuments({ ...mine, status: "completed", reviewed: { $ne: true } }),
     bookings.countDocuments({ ...mine, "claim.status": "pending" }),
-    bookings.find({ ...mine, status: { $in: BOOKED } }).sort({ createdAt: -1 }).limit(10).toArray(),
+    bookings.find({ ...mine, status: { $in: BOOKED } }, { projection: EVENT_FIELDS }).sort({ createdAt: -1 }).limit(10).toArray(),
   ]);
   const attention: Attention[] = [
     { count: claims, title: "Damage claims to answer", text: "An owner asked to keep part of your deposit. Accept or dispute it before the deadline.", href: "/dashboard/rentals", tone: "urgent" },
